@@ -18,6 +18,7 @@
       --text: #f3f4f6;
       --muted: #9ca3af;
       --accent: #3b82f6;
+      --accent-hover: #2563eb;
       --green: #10b981;
       --green-bg: rgba(16, 185, 129, 0.15);
       --amber: #f59e0b;
@@ -72,26 +73,36 @@
       line-height: 1.3;
     }
 
+    .db-status.warn {
+      color: var(--amber);
+    }
+
+    .db-status.ok {
+      color: var(--green);
+    }
+
     .header-actions {
       display: flex;
       gap: 8px;
       flex-shrink: 0;
     }
 
-    .icon-btn {
+    .menu-btn {
       background: var(--surface-2);
       border: 1px solid var(--border);
       color: var(--text);
-      width: 38px;
       height: 38px;
+      padding: 0 12px;
       border-radius: 8px;
       display: flex;
       align-items: center;
-      justify-content: center;
+      gap: 6px;
+      font-size: 13px;
+      font-weight: 500;
       cursor: pointer;
     }
 
-    .icon-btn:active {
+    .menu-btn:active {
       background: #333;
     }
 
@@ -103,6 +114,92 @@
       flex: 1;
     }
 
+    /* Banner destacado cuando no hay base cargada */
+    .setup-card {
+      display: none;
+      background: var(--surface);
+      border: 1px solid rgba(59, 130, 246, 0.45);
+      border-radius: 14px;
+      padding: 20px 18px;
+      margin-bottom: 18px;
+      text-align: center;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .setup-card.visible {
+      display: flex;
+    }
+
+    .setup-icon {
+      width: 46px;
+      height: 46px;
+      border-radius: 12px;
+      background: rgba(59, 130, 246, 0.15);
+      color: var(--accent);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .setup-title {
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .setup-desc {
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.45;
+      max-width: 340px;
+    }
+
+    .primary-download-btn {
+      margin-top: 4px;
+      width: 100%;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 13px 16px;
+      font-size: 15px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      cursor: pointer;
+    }
+
+    .primary-download-btn:active {
+      background: var(--accent-hover);
+    }
+
+    .primary-download-btn:disabled {
+      opacity: 0.6;
+      cursor: wait;
+    }
+
+    .secondary-link-btn {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      font-size: 12px;
+      text-decoration: underline;
+      padding: 4px;
+      cursor: pointer;
+    }
+
+    .setup-feedback {
+      font-size: 12px;
+      color: #fca5a5;
+      display: none;
+      margin-top: 2px;
+    }
+
+    /* Buscador */
     .search-label {
       font-size: 11px;
       font-weight: 600;
@@ -176,6 +273,7 @@
       color: #fff;
     }
 
+    /* Visor compacto de cámara */
     #scanner-wrapper {
       display: none;
       margin-top: 12px;
@@ -218,9 +316,10 @@
       cursor: pointer;
     }
 
+    /* Mensajes */
     .message-box {
-      margin-top: 20px;
-      padding: 20px;
+      margin-top: 16px;
+      padding: 18px;
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 12px;
@@ -234,6 +333,7 @@
       color: #fca5a5;
     }
 
+    /* Ficha de resultado */
     .result-card {
       margin-top: 16px;
       background: var(--surface);
@@ -251,17 +351,9 @@
       border-bottom: 1px solid var(--border);
     }
 
-    .price-banner.baja {
-      background: var(--green-bg);
-    }
-
-    .price-banner.sube {
-      background: var(--amber-bg);
-    }
-
-    .price-banner.mantiene {
-      background: var(--surface-2);
-    }
+    .price-banner.baja { background: var(--green-bg); }
+    .price-banner.sube { background: var(--amber-bg); }
+    .price-banner.mantiene { background: var(--surface-2); }
 
     .price-main {
       display: flex;
@@ -284,13 +376,8 @@
       margin-top: 2px;
     }
 
-    .price-banner.baja .price-value {
-      color: var(--green);
-    }
-
-    .price-banner.sube .price-value {
-      color: var(--amber);
-    }
+    .price-banner.baja .price-value { color: var(--green); }
+    .price-banner.sube .price-value { color: var(--amber); }
 
     .status-pill {
       padding: 5px 10px;
@@ -374,80 +461,167 @@
     .text-green { color: #6ee7b7; font-weight: 600; }
     .text-amber { color: #fcd34d; font-weight: 600; }
 
-    .modal-backdrop {
+    /* Drawer / Menú de gestión de bases */
+    .drawer-backdrop {
       display: none;
       position: fixed;
       inset: 0;
       background: rgba(0, 0, 0, 0.75);
       z-index: 50;
-      align-items: center;
+      align-items: flex-end;
       justify-content: center;
-      padding: 16px;
     }
 
-    .modal-backdrop.open {
+    .drawer-backdrop.open {
       display: flex;
     }
 
-    .modal-card {
+    .drawer-sheet {
       background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 14px;
+      border-top: 1px solid var(--border);
+      border-radius: 18px 18px 0 0;
       width: 100%;
-      max-width: 400px;
-      padding: 18px;
+      max-width: 540px;
+      padding: 18px 18px 28px;
       display: flex;
       flex-direction: column;
       gap: 12px;
+      animation: slideUp 0.18s ease-out;
     }
 
-    .modal-title {
+    @keyframes slideUp {
+      from { transform: translateY(30px); opacity: 0.6; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+
+    .drawer-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 4px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .drawer-title {
       font-size: 16px;
       font-weight: 600;
       color: var(--text);
     }
 
-    .modal-desc {
-      font-size: 13px;
-      color: var(--muted);
-      line-height: 1.4;
-    }
-
-    .modal-option {
+    .drawer-close-x {
       background: var(--surface-2);
       border: 1px solid var(--border);
+      color: var(--muted);
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    .db-summary-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
       border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 12px;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .db-summary-box strong {
+      color: var(--text);
+      font-size: 13px;
+    }
+
+    .menu-section-label {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .menu-action {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 11px;
       padding: 12px 14px;
       text-align: left;
       color: var(--text);
       cursor: pointer;
       display: flex;
-      flex-direction: column;
-      gap: 3px;
+      align-items: center;
+      gap: 12px;
     }
 
-    .modal-option:active {
+    .menu-action:active {
       border-color: var(--accent);
     }
 
-    .modal-option strong {
+    .menu-action.primary {
+      background: rgba(59, 130, 246, 0.12);
+      border-color: rgba(59, 130, 246, 0.45);
+    }
+
+    .menu-action.danger {
+      background: rgba(239, 68, 68, 0.08);
+      border-color: rgba(239, 68, 68, 0.3);
+    }
+
+    .action-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 9px;
+      background: var(--surface);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      color: var(--accent);
+    }
+
+    .menu-action.danger .action-icon {
+      color: var(--red);
+    }
+
+    .action-text {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .action-text strong {
       font-size: 14px;
       color: var(--text);
     }
 
-    .modal-option span {
+    .action-text span {
       font-size: 12px;
       color: var(--muted);
+      line-height: 1.3;
     }
 
-    .modal-close {
-      background: transparent;
-      border: none;
-      color: var(--muted);
+    /* Toast notificación */
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #27272a;
+      color: #f4f4f5;
+      border: 1px solid #3f3f46;
+      padding: 10px 16px;
+      border-radius: 10px;
       font-size: 13px;
-      padding: 6px;
-      cursor: pointer;
-      align-self: center;
+      font-weight: 500;
+      z-index: 80;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.45);
+      display: none;
+      max-width: 90%;
+      text-align: center;
     }
 
     #file-input {
@@ -460,27 +634,49 @@
   <header>
     <div class="brand">
       <h1>Consulta Precio</h1>
-      <span class="db-status" id="db-status">Iniciando...</span>
+      <span class="db-status" id="db-status">Verificando base...</span>
     </div>
     <div class="header-actions">
-      <button class="icon-btn" id="btn-upload-menu" title="Cargar bases o parches locales">
-        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-          <polyline points="17 8 12 3 7 8"></polyline>
-          <line x1="12" y1="3" x2="12" y2="15"></line>
+      <button class="menu-btn" id="btn-open-menu" aria-label="Menú de base de datos">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <ellipse cx="12" cy="5" rx="9" ry="3"></ellipse>
+          <path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"></path>
+          <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"></path>
         </svg>
-      </button>
-      <button class="icon-btn" id="btn-sync" title="Sincronizar desde GitHub">
-        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <polyline points="23 4 23 10 17 10"></polyline>
-          <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
-        </svg>
+        <span>Base</span>
       </button>
     </div>
     <input type="file" id="file-input" accept=".xlsx,.xls,.csv" multiple>
   </header>
 
   <main>
+    <!-- Tarjeta intuitiva cuando el equipo nuevo no tiene base descargada -->
+    <div class="setup-card" id="setup-card">
+      <div class="setup-icon">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+          <polyline points="7 10 12 15 17 10"></polyline>
+          <line x1="12" y1="15" x2="12" y2="3"></line>
+        </svg>
+      </div>
+      <div class="setup-title">Base de precios no descargada</div>
+      <div class="setup-desc">
+        Para consultar productos en este equipo, descarga primero la lista actualizada de precios.
+      </div>
+      <button class="primary-download-btn" id="btn-hero-download">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+          <polyline points="7 10 12 15 17 10"></polyline>
+          <line x1="12" y1="15" x2="12" y2="3"></line>
+        </svg>
+        <span id="hero-btn-text">Descargar base para consultar</span>
+      </button>
+      <div class="setup-feedback" id="setup-feedback"></div>
+      <button class="secondary-link-btn" id="btn-hero-local">
+        O cargar archivo Excel desde este teléfono
+      </button>
+    </div>
+
     <label class="search-label" for="code-input">ART_BUSCAR (6 O 9 DÍGITOS)</label>
     <div class="search-box">
       <input 
@@ -596,24 +792,79 @@
     </div>
   </main>
 
-  <div class="modal-backdrop" id="upload-modal">
-    <div class="modal-card">
-      <div class="modal-title">Cargar archivos Excel</div>
-      <div class="modal-desc">Puedes seleccionar 1 o varios archivos a la vez desde tu teléfono.</div>
+  <!-- Menú completo de gestión de base de datos -->
+  <div class="drawer-backdrop" id="db-drawer">
+    <div class="drawer-sheet">
+      <div class="drawer-header">
+        <span class="drawer-title">Gestión de Base de Precios</span>
+        <button class="drawer-close-x" id="btn-close-drawer">✕</button>
+      </div>
 
-      <button class="modal-option" id="opt-replace">
-        <strong>1. Reemplazar base completa</strong>
-        <span>Borra lo anterior y carga las nuevas bases seleccionadas desde cero.</span>
+      <div class="db-summary-box">
+        <span>Estado actual:</span>
+        <strong id="drawer-db-count">0 artículos cargados</strong>
+      </div>
+
+      <span class="menu-section-label">Sincronización en línea</span>
+
+      <button class="menu-action primary" id="menu-sync-github">
+        <div class="action-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="23 4 23 10 17 10"></polyline>
+            <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+          </svg>
+        </div>
+        <div class="action-text">
+          <strong>Descargar / Actualizar desde la nube</strong>
+          <span>Descarga las bases y parches oficiales publicados en GitHub.</span>
+        </div>
       </button>
 
-      <button class="modal-option" id="opt-patch">
-        <strong>2. Aplicar cambios / Parche (Upsert)</strong>
-        <span>Mantiene la base actual, actualiza precios/datos modificados y agrega artículos nuevos.</span>
+      <span class="menu-section-label">Carga manual desde este teléfono</span>
+
+      <button class="menu-action" id="menu-upload-replace">
+        <div class="action-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="17 8 12 3 7 8"></polyline>
+            <line x1="12" y1="3" x2="12" y2="15"></line>
+          </svg>
+        </div>
+        <div class="action-text">
+          <strong>Cargar base nueva (Reemplazar)</strong>
+          <span>Selecciona 1 o varios Excel completos y reemplaza la base actual.</span>
+        </div>
       </button>
 
-      <button class="modal-close" id="btn-close-modal">Cancelar</button>
+      <button class="menu-action" id="menu-upload-patch">
+        <div class="action-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 20h9"></path>
+            <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+          </svg>
+        </div>
+        <div class="action-text">
+          <strong>Actualizar precios / Parche</strong>
+          <span>Aplica cambios parciales y agrega artículos nuevos sin borrar lo existente.</span>
+        </div>
+      </button>
+
+      <button class="menu-action danger" id="menu-clear-db">
+        <div class="action-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="3 6 5 6 21 6"></polyline>
+            <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+          </svg>
+        </div>
+        <div class="action-text">
+          <strong>Borrar base guardada</strong>
+          <span>Limpia la memoria local del teléfono para empezar desde cero.</span>
+        </div>
+      </button>
     </div>
   </div>
+
+  <div class="toast" id="toast"></div>
 
   <script>
     const MANIFEST_URL = './bases.json';
@@ -625,7 +876,6 @@
     let html5QrCode = null;
     let isScanning = false;
     let uploadMode = 'replace';
-    let activeBasesCount = 0;
     let activePatchesCount = 0;
 
     const codeInput = document.getElementById('code-input');
@@ -637,7 +887,35 @@
     const statusMsg = document.getElementById('status-msg');
     const dbStatus = document.getElementById('db-status');
     const fileInput = document.getElementById('file-input');
-    const uploadModal = document.getElementById('upload-modal');
+    const setupCard = document.getElementById('setup-card');
+    const setupFeedback = document.getElementById('setup-feedback');
+    const btnHeroDownload = document.getElementById('btn-hero-download');
+    const heroBtnText = document.getElementById('hero-btn-text');
+    const dbDrawer = document.getElementById('db-drawer');
+    const drawerDbCount = document.getElementById('drawer-db-count');
+    const toastEl = document.getElementById('toast');
+
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.style.display = 'block';
+      clearTimeout(toastEl._timer);
+      toastEl._timer = setTimeout(() => {
+        toastEl.style.display = 'none';
+      }, 3000);
+    }
+
+    function updateEmptyStateUI() {
+      const hasData = productMap.size > 0;
+      if (hasData) {
+        setupCard.classList.remove('visible');
+        dbStatus.className = 'db-status ok';
+      } else {
+        setupCard.classList.add('visible');
+        dbStatus.className = 'db-status warn';
+        dbStatus.textContent = 'Sin base descargada';
+      }
+      drawerDbCount.textContent = `${productMap.size.toLocaleString('es-CL')} artículos`;
+    }
 
     function normalizeCode(raw) {
       const digits = String(raw || '').replace(/\D/g, '');
@@ -723,29 +1001,27 @@
       } catch (e) {
         console.warn('No se pudo guardar en caché local:', e);
       }
+      updateEmptyStateUI();
       if (codeInput.value.trim().length >= 6) {
         lookupProduct(codeInput.value);
       }
     }
 
-    async function initDatabase(forceNetwork = false) {
-      const cached = localStorage.getItem(STORAGE_KEY);
-      const cachedMeta = localStorage.getItem(STORAGE_META_KEY);
-
-      if (cached && !forceNetwork) {
-        try {
-          productMap = new Map(JSON.parse(cached));
-          dbStatus.textContent = cachedMeta || `${productMap.size} art. (caché)`;
-        } catch (e) {}
+    // Descarga base desde GitHub (ya sea automática al abrir o al tocar el botón)
+    async function syncFromCloud(isManualTrigger = false) {
+      if (isManualTrigger) {
+        btnHeroDownload.disabled = true;
+        heroBtnText.textContent = 'Descargando base...';
+        setupFeedback.style.display = 'none';
+        dbStatus.textContent = 'Descargando base...';
       }
 
       try {
-        dbStatus.textContent = 'Sincronizando con GitHub...';
         let fileList = [];
         let patchesCount = 0;
         let basesCount = 0;
 
-        const manifestRes = await fetch(`${MANIFEST_URL}?t=${Date.now()}`);
+        const manifestRes = await fetch(`${MANIFEST_URL}?t=${Date.now()}`, { cache: 'no-store' });
         if (manifestRes.ok) {
           const manifest = await manifestRes.json();
           const bases = Array.isArray(manifest.bases) ? manifest.bases : [];
@@ -762,7 +1038,7 @@
         let loadedFiles = 0;
 
         for (const fileName of fileList) {
-          const res = await fetch(`./${fileName}?t=${Date.now()}`);
+          const res = await fetch(`./${encodeURI(fileName)}?t=${Date.now()}`, { cache: 'no-store' });
           if (res.ok) {
             const buffer = await res.arrayBuffer();
             mergeWorkbookIntoMap(buffer, freshMap);
@@ -770,10 +1046,11 @@
           }
         }
 
-        if (loadedFiles === 0) throw new Error('Sin archivos remotos');
+        if (loadedFiles === 0 || freshMap.size === 0) {
+          throw new Error('No se encontró ningún archivo Excel disponible en el servidor.');
+        }
 
         productMap = freshMap;
-        activeBasesCount = basesCount;
         activePatchesCount = patchesCount;
 
         const now = new Date().toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit' });
@@ -782,13 +1059,40 @@
           : `${basesCount} base(s) · ${now}`;
 
         saveCacheAndStatus(summary);
-      } catch (err) {
-        if (productMap.size > 0) {
-          dbStatus.textContent = `${productMap.size.toLocaleString('es-CL')} art. · Sin conexión`;
-        } else {
-          dbStatus.textContent = 'Sin base cargada (toca subir arriba)';
+        if (isManualTrigger) {
+          showToast(`Base descargada: ${productMap.size.toLocaleString('es-CL')} artículos`);
         }
+        return true;
+      } catch (err) {
+        updateEmptyStateUI();
+        if (isManualTrigger) {
+          setupFeedback.style.display = 'block';
+          setupFeedback.textContent = 'No se pudo descargar. Verifica tu conexión a internet o que visual.xlsx esté subido en GitHub.';
+          showToast('Error al descargar la base');
+        }
+        return false;
+      } finally {
+        btnHeroDownload.disabled = false;
+        heroBtnText.textContent = 'Descargar base para consultar';
       }
+    }
+
+    async function initApp() {
+      const cached = localStorage.getItem(STORAGE_KEY);
+      const cachedMeta = localStorage.getItem(STORAGE_META_KEY);
+
+      if (cached) {
+        try {
+          productMap = new Map(JSON.parse(cached));
+          if (productMap.size > 0) {
+            dbStatus.textContent = cachedMeta || `${productMap.size.toLocaleString('es-CL')} art.`;
+          }
+        } catch (e) {}
+      }
+
+      updateEmptyStateUI();
+      // Intenta sincronizar silenciosamente en segundo plano
+      await syncFromCloud(false);
     }
 
     function lookupProduct(rawInput) {
@@ -799,9 +1103,19 @@
         resultCard.style.display = 'none';
         statusMsg.className = 'message-box';
         statusMsg.style.display = 'block';
-        statusMsg.textContent = cleanDigits.length === 0
-          ? 'Ingresa un código de 6 dígitos o toca el ícono de barras para escanear.'
-          : `Faltan ${6 - cleanDigits.length} dígitos...`;
+        statusMsg.textContent = productMap.size === 0
+          ? 'Descarga la base de precios arriba para comenzar a consultar.'
+          : (cleanDigits.length === 0
+              ? 'Ingresa un código de 6 dígitos o toca el ícono de barras para escanear.'
+              : `Faltan ${6 - cleanDigits.length} dígitos...`);
+        return;
+      }
+
+      if (productMap.size === 0) {
+        resultCard.style.display = 'none';
+        statusMsg.className = 'message-box error';
+        statusMsg.style.display = 'block';
+        statusMsg.textContent = 'Aún no has descargado la base de precios. Toca "Descargar base para consultar".';
         return;
       }
 
@@ -912,6 +1226,7 @@
       btnScan.classList.remove('active');
     }
 
+    // Eventos búsqueda y cámara
     codeInput.addEventListener('input', (e) => lookupProduct(e.target.value));
 
     btnClear.addEventListener('click', () => {
@@ -927,26 +1242,54 @@
       if (document.hidden && isScanning) stopScanner();
     });
 
-    document.getElementById('btn-sync').addEventListener('click', () => initDatabase(true));
-
-    document.getElementById('btn-upload-menu').addEventListener('click', () => {
-      uploadModal.classList.add('open');
-    });
-
-    document.getElementById('btn-close-modal').addEventListener('click', () => {
-      uploadModal.classList.remove('open');
-    });
-
-    document.getElementById('opt-replace').addEventListener('click', () => {
+    // Eventos tarjeta inicial (primer uso)
+    btnHeroDownload.addEventListener('click', () => syncFromCloud(true));
+    document.getElementById('btn-hero-local').addEventListener('click', () => {
       uploadMode = 'replace';
-      uploadModal.classList.remove('open');
       fileInput.click();
     });
 
-    document.getElementById('opt-patch').addEventListener('click', () => {
-      uploadMode = 'patch';
-      uploadModal.classList.remove('open');
+    // Eventos menú lateral/inferior de Base
+    document.getElementById('btn-open-menu').addEventListener('click', () => {
+      updateEmptyStateUI();
+      dbDrawer.classList.add('open');
+    });
+
+    document.getElementById('btn-close-drawer').addEventListener('click', () => {
+      dbDrawer.classList.remove('open');
+    });
+
+    dbDrawer.addEventListener('click', (e) => {
+      if (e.target === dbDrawer) dbDrawer.classList.remove('open');
+    });
+
+    document.getElementById('menu-sync-github').addEventListener('click', async () => {
+      dbDrawer.classList.remove('open');
+      await syncFromCloud(true);
+    });
+
+    document.getElementById('menu-upload-replace').addEventListener('click', () => {
+      uploadMode = 'replace';
+      dbDrawer.classList.remove('open');
       fileInput.click();
+    });
+
+    document.getElementById('menu-upload-patch').addEventListener('click', () => {
+      uploadMode = 'patch';
+      dbDrawer.classList.remove('open');
+      fileInput.click();
+    });
+
+    document.getElementById('menu-clear-db').addEventListener('click', () => {
+      productMap.clear();
+      activePatchesCount = 0;
+      localStorage.removeItem(STORAGE_KEY);
+      localStorage.removeItem(STORAGE_META_KEY);
+      resultCard.style.display = 'none';
+      updateEmptyStateUI();
+      lookupProduct(codeInput.value);
+      dbDrawer.classList.remove('open');
+      showToast('Base local borrada');
     });
 
     fileInput.addEventListener('change', async (e) => {
@@ -964,12 +1307,13 @@
       const now = new Date().toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit' });
 
       if (uploadMode === 'replace') {
-        activeBasesCount = files.length;
         activePatchesCount = 0;
         saveCacheAndStatus(`${files.length} base(s) local · ${now}`);
+        showToast(`Base cargada: ${productMap.size.toLocaleString('es-CL')} artículos`);
       } else {
         activePatchesCount += files.length;
         saveCacheAndStatus(`Base + ${activePatchesCount} parche(s) · ${now}`);
+        showToast(`Cambios aplicados (${productMap.size.toLocaleString('es-CL')} art. totales)`);
       }
 
       fileInput.value = '';
@@ -979,7 +1323,7 @@
       navigator.serviceWorker.register('./sw.js').catch(() => {});
     }
 
-    initDatabase(false);
+    initApp();
   </script>
 </body>
 </html>

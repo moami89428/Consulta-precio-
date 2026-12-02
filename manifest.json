@@ -1,0 +1,18 @@
+{
+  "name": "Consulta Precio",
+  "short_name": "Consulta Precio",
+  "description": "Consulta rápida de precios y etiquetas por código o escáner lineal",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#121212",
+  "theme_color": "#121212",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

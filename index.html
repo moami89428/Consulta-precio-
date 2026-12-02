@@ -1,0 +1,985 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#121212">
+  <title>Consulta Precio</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/svg+xml" href="icon.svg">
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <style>
+    :root {
+      --bg: #121212;
+      --surface: #1e1e1e;
+      --surface-2: #262626;
+      --border: #2e2e2e;
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --accent: #3b82f6;
+      --green: #10b981;
+      --green-bg: rgba(16, 185, 129, 0.15);
+      --amber: #f59e0b;
+      --amber-bg: rgba(245, 158, 11, 0.16);
+      --red: #ef4444;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      background-color: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .brand {
+      display: flex;
+      flex-direction: column;
+      padding-right: 8px;
+    }
+
+    .brand h1 {
+      font-size: 17px;
+      font-weight: 600;
+      letter-spacing: 0.2px;
+    }
+
+    .db-status {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 2px;
+      line-height: 1.3;
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .icon-btn {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      width: 38px;
+      height: 38px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .icon-btn:active {
+      background: #333;
+    }
+
+    main {
+      padding: 14px 16px 32px;
+      max-width: 540px;
+      width: 100%;
+      margin: 0 auto;
+      flex: 1;
+    }
+
+    .search-label {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.8px;
+      color: var(--muted);
+      text-transform: uppercase;
+      margin-bottom: 6px;
+      display: block;
+    }
+
+    .search-box {
+      display: flex;
+      align-items: center;
+      background: var(--surface);
+      border: 1.5px solid #3a3a3a;
+      border-radius: 10px;
+      padding: 4px 6px 4px 14px;
+      transition: border-color 0.15s;
+    }
+
+    .search-box:focus-within {
+      border-color: var(--accent);
+    }
+
+    .search-box input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      color: var(--text);
+      font-size: 20px;
+      font-weight: 500;
+      letter-spacing: 1px;
+      outline: none;
+      padding: 10px 0;
+      width: 100%;
+    }
+
+    .search-box input::placeholder {
+      color: #555;
+      font-size: 15px;
+      letter-spacing: 0;
+    }
+
+    .clear-btn {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      padding: 8px;
+      cursor: pointer;
+      display: none;
+    }
+
+    .scan-trigger {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      width: 44px;
+      height: 44px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      margin-left: 4px;
+      flex-shrink: 0;
+    }
+
+    .scan-trigger.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    #scanner-wrapper {
+      display: none;
+      margin-top: 12px;
+      background: #000;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    #reader {
+      width: 100%;
+      max-height: 200px;
+      overflow: hidden;
+    }
+
+    #reader video {
+      object-fit: cover !important;
+      max-height: 200px !important;
+    }
+
+    .scanner-hint {
+      background: rgba(18, 18, 18, 0.9);
+      color: var(--muted);
+      font-size: 12px;
+      text-align: center;
+      padding: 7px 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .close-cam-btn {
+      background: #333;
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      padding: 4px 10px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    .message-box {
+      margin-top: 20px;
+      padding: 20px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .message-box.error {
+      border-color: rgba(239, 68, 68, 0.4);
+      color: #fca5a5;
+    }
+
+    .result-card {
+      margin-top: 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      display: none;
+    }
+
+    .price-banner {
+      padding: 14px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .price-banner.baja {
+      background: var(--green-bg);
+    }
+
+    .price-banner.sube {
+      background: var(--amber-bg);
+    }
+
+    .price-banner.mantiene {
+      background: var(--surface-2);
+    }
+
+    .price-main {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .price-tag-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .price-value {
+      font-size: 30px;
+      font-weight: 700;
+      color: var(--text);
+      line-height: 1.15;
+      margin-top: 2px;
+    }
+
+    .price-banner.baja .price-value {
+      color: var(--green);
+    }
+
+    .price-banner.sube .price-value {
+      color: var(--amber);
+    }
+
+    .status-pill {
+      padding: 5px 10px;
+      border-radius: 20px;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      text-align: right;
+    }
+
+    .status-pill.baja {
+      background: rgba(16, 185, 129, 0.22);
+      color: #6ee7b7;
+      border: 1px solid rgba(16, 185, 129, 0.4);
+    }
+
+    .status-pill.sube {
+      background: rgba(245, 158, 11, 0.22);
+      color: #fcd34d;
+      border: 1px solid rgba(245, 158, 11, 0.4);
+    }
+
+    .status-pill.mantiene {
+      background: rgba(156, 163, 175, 0.16);
+      color: #d1d5db;
+      border: 1px solid rgba(156, 163, 175, 0.3);
+    }
+
+    .field-list {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .field-row {
+      padding: 11px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .field-row:last-child {
+      border-bottom: none;
+    }
+
+    .field-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .field-grid .field-row {
+      border-bottom: none;
+    }
+
+    .field-grid .field-row:first-child {
+      border-right: 1px solid var(--border);
+    }
+
+    .field-label {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.7px;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
+
+    .field-val {
+      font-size: 16px;
+      font-weight: 500;
+      color: var(--text);
+      word-break: break-word;
+    }
+
+    .field-val.highlight {
+      font-size: 17px;
+      font-weight: 600;
+    }
+
+    .text-green { color: #6ee7b7; font-weight: 600; }
+    .text-amber { color: #fcd34d; font-weight: 600; }
+
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.75);
+      z-index: 50;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      width: 100%;
+      max-width: 400px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .modal-title {
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .modal-desc {
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+
+    .modal-option {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      text-align: left;
+      color: var(--text);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .modal-option:active {
+      border-color: var(--accent);
+    }
+
+    .modal-option strong {
+      font-size: 14px;
+      color: var(--text);
+    }
+
+    .modal-option span {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .modal-close {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      font-size: 13px;
+      padding: 6px;
+      cursor: pointer;
+      align-self: center;
+    }
+
+    #file-input {
+      display: none;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="brand">
+      <h1>Consulta Precio</h1>
+      <span class="db-status" id="db-status">Iniciando...</span>
+    </div>
+    <div class="header-actions">
+      <button class="icon-btn" id="btn-upload-menu" title="Cargar bases o parches locales">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+          <polyline points="17 8 12 3 7 8"></polyline>
+          <line x1="12" y1="3" x2="12" y2="15"></line>
+        </svg>
+      </button>
+      <button class="icon-btn" id="btn-sync" title="Sincronizar desde GitHub">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="23 4 23 10 17 10"></polyline>
+          <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+        </svg>
+      </button>
+    </div>
+    <input type="file" id="file-input" accept=".xlsx,.xls,.csv" multiple>
+  </header>
+
+  <main>
+    <label class="search-label" for="code-input">ART_BUSCAR (6 O 9 DÍGITOS)</label>
+    <div class="search-box">
+      <input 
+        type="tel" 
+        id="code-input" 
+        inputmode="numeric" 
+        pattern="[0-9]*" 
+        maxlength="9" 
+        placeholder="Ingresa 6 dígitos o escanea..." 
+        autocomplete="off"
+      >
+      <button class="clear-btn" id="btn-clear" aria-label="Limpiar">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+      </button>
+      <button class="scan-trigger" id="btn-scan" aria-label="Escanear código de barras">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 7V5a2 2 0 0 1 2-2h2"></path>
+          <path d="M17 3h2a2 2 0 0 1 2 2v2"></path>
+          <path d="M21 17v2a2 2 0 0 1-2 2h-2"></path>
+          <path d="M7 21H5a2 2 0 0 1-2-2v-2"></path>
+          <line x1="7" y1="8" x2="7" y2="16"></line>
+          <line x1="10" y1="8" x2="10" y2="16"></line>
+          <line x1="14" y1="8" x2="14" y2="16"></line>
+          <line x1="17" y1="8" x2="17" y2="16"></line>
+        </svg>
+      </button>
+    </div>
+
+    <div id="scanner-wrapper">
+      <div id="reader"></div>
+      <div class="scanner-hint">
+        <span>Apunta solo al código de barras lineal</span>
+        <button class="close-cam-btn" id="btn-close-cam">Cerrar</button>
+      </div>
+    </div>
+
+    <div class="message-box" id="status-msg">
+      Ingresa un código de 6 dígitos o toca el ícono de barras para escanear.
+    </div>
+
+    <div class="result-card" id="result-card">
+      <div class="price-banner" id="price-banner">
+        <div class="price-main">
+          <span class="price-tag-label">Precio Nuevo</span>
+          <span class="price-value" id="res-precio-nuevo">$0</span>
+        </div>
+        <span class="status-pill" id="res-estado-pill">-</span>
+      </div>
+
+      <div class="field-list">
+        <div class="field-row">
+          <span class="field-label">Nombre</span>
+          <span class="field-val highlight" id="res-nombre">-</span>
+        </div>
+
+        <div class="field-grid">
+          <div class="field-row">
+            <span class="field-label">Artículo</span>
+            <span class="field-val" id="res-articulo">-</span>
+          </div>
+          <div class="field-row">
+            <span class="field-label">Temporada</span>
+            <span class="field-val" id="res-temporada">-</span>
+          </div>
+        </div>
+
+        <div class="field-grid">
+          <div class="field-row">
+            <span class="field-label">Depto</span>
+            <span class="field-val" id="res-depto">-</span>
+          </div>
+          <div class="field-row">
+            <span class="field-label">Línea</span>
+            <span class="field-val" id="res-linea">-</span>
+          </div>
+        </div>
+
+        <div class="field-grid">
+          <div class="field-row">
+            <span class="field-label">Marca</span>
+            <span class="field-val" id="res-marca">-</span>
+          </div>
+          <div class="field-row">
+            <span class="field-label">Zona / Foto</span>
+            <span class="field-val" id="res-zona">-</span>
+          </div>
+        </div>
+
+        <div class="field-grid">
+          <div class="field-row">
+            <span class="field-label">OBS1</span>
+            <span class="field-val" id="res-obs1">-</span>
+          </div>
+          <div class="field-row">
+            <span class="field-label">OBS2</span>
+            <span class="field-val" id="res-obs2">-</span>
+          </div>
+        </div>
+
+        <div class="field-row">
+          <span class="field-label">Observaciones</span>
+          <span class="field-val" id="res-observaciones">-</span>
+        </div>
+
+        <div class="field-row">
+          <span class="field-label">Block</span>
+          <span class="field-val" id="res-block">-</span>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <div class="modal-backdrop" id="upload-modal">
+    <div class="modal-card">
+      <div class="modal-title">Cargar archivos Excel</div>
+      <div class="modal-desc">Puedes seleccionar 1 o varios archivos a la vez desde tu teléfono.</div>
+
+      <button class="modal-option" id="opt-replace">
+        <strong>1. Reemplazar base completa</strong>
+        <span>Borra lo anterior y carga las nuevas bases seleccionadas desde cero.</span>
+      </button>
+
+      <button class="modal-option" id="opt-patch">
+        <strong>2. Aplicar cambios / Parche (Upsert)</strong>
+        <span>Mantiene la base actual, actualiza precios/datos modificados y agrega artículos nuevos.</span>
+      </button>
+
+      <button class="modal-close" id="btn-close-modal">Cancelar</button>
+    </div>
+  </div>
+
+  <script>
+    const MANIFEST_URL = './bases.json';
+    const FALLBACK_EXCEL = './visual.xlsx';
+    const STORAGE_KEY = 'consulta_precio_cache_v1';
+    const STORAGE_META_KEY = 'consulta_precio_meta_v1';
+
+    let productMap = new Map();
+    let html5QrCode = null;
+    let isScanning = false;
+    let uploadMode = 'replace';
+    let activeBasesCount = 0;
+    let activePatchesCount = 0;
+
+    const codeInput = document.getElementById('code-input');
+    const btnClear = document.getElementById('btn-clear');
+    const btnScan = document.getElementById('btn-scan');
+    const btnCloseCam = document.getElementById('btn-close-cam');
+    const scannerWrapper = document.getElementById('scanner-wrapper');
+    const resultCard = document.getElementById('result-card');
+    const statusMsg = document.getElementById('status-msg');
+    const dbStatus = document.getElementById('db-status');
+    const fileInput = document.getElementById('file-input');
+    const uploadModal = document.getElementById('upload-modal');
+
+    function normalizeCode(raw) {
+      const digits = String(raw || '').replace(/\D/g, '');
+      if (!digits) return '';
+      return digits.length >= 6 ? digits.slice(0, 6) : digits.padStart(6, '0');
+    }
+
+    function formatMoney(val) {
+      if (val === null || val === undefined || val === '') return '-';
+      const num = Number(String(val).replace(/[^0-9.-]/g, ''));
+      if (isNaN(num)) return String(val);
+      return '$' + num.toLocaleString('es-CL');
+    }
+
+    function cleanVal(val) {
+      if (val === null || val === undefined) return '';
+      return String(val).trim();
+    }
+
+    function mergeWorkbookIntoMap(arrayBuffer, targetMap) {
+      const workbook = XLSX.read(arrayBuffer, { type: 'array' });
+      const sheetName = workbook.SheetNames.includes('VISUAL') ? 'VISUAL' : workbook.SheetNames[0];
+      const rows = XLSX.utils.sheet_to_json(workbook.Sheets[sheetName], { defval: '' });
+
+      rows.forEach(row => {
+        const rawArt = row['ARTÍCULO'] ?? row['ARTICULO'] ?? row['SKU'] ?? '';
+        const key = normalizeCode(rawArt);
+        if (!key) return;
+
+        const existing = targetMap.get(key) || {
+          articulo: key,
+          nombre: '-',
+          depto: '-',
+          linea: '-',
+          marca: '-',
+          temporada: '-',
+          nuevo: '',
+          obs1: '-',
+          obs2: '-',
+          observaciones: '-',
+          foto: '',
+          block: '-',
+          zona: '-'
+        };
+
+        const nombre = cleanVal(row['NOMBRE']);
+        const depto = cleanVal(row['DEPTO']);
+        const linea = cleanVal(row['LÍNEA'] ?? row['LINEA']);
+        const marca = cleanVal(row['MARCA']);
+        const temporada = cleanVal(row['TEMPORADA']);
+        const nuevo = row['$ NUEVO'] !== '' && row['$ NUEVO'] !== undefined ? row['$ NUEVO'] : (row['$ VIGENTE'] !== '' && row['$ VIGENTE'] !== undefined ? row['$ VIGENTE'] : '');
+        const obs1 = cleanVal(row['OBS1']);
+        const obs2 = row['OBS2'] !== '' && row['OBS2'] !== undefined ? String(row['OBS2']).replace(/\.0$/, '').trim() : '';
+        const observaciones = cleanVal(row['OBSERVACIONES']);
+        const foto = cleanVal(row['FOTO']);
+        const block = cleanVal(row['BLOCK']);
+        const zona = cleanVal(row['ZONA']);
+
+        targetMap.set(key, {
+          articulo: key,
+          nombre: nombre || existing.nombre,
+          depto: depto || existing.depto,
+          linea: linea || existing.linea,
+          marca: marca || existing.marca,
+          temporada: temporada || existing.temporada,
+          nuevo: nuevo !== '' ? nuevo : existing.nuevo,
+          obs1: obs1 || existing.obs1,
+          obs2: obs2 || existing.obs2,
+          observaciones: observaciones || existing.observaciones,
+          foto: foto || existing.foto,
+          block: block || existing.block,
+          zona: zona || existing.zona
+        });
+      });
+    }
+
+    function saveCacheAndStatus(label) {
+      const metaText = `${productMap.size.toLocaleString('es-CL')} art. · ${label}`;
+      dbStatus.textContent = metaText;
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(Array.from(productMap.entries())));
+        localStorage.setItem(STORAGE_META_KEY, metaText);
+      } catch (e) {
+        console.warn('No se pudo guardar en caché local:', e);
+      }
+      if (codeInput.value.trim().length >= 6) {
+        lookupProduct(codeInput.value);
+      }
+    }
+
+    async function initDatabase(forceNetwork = false) {
+      const cached = localStorage.getItem(STORAGE_KEY);
+      const cachedMeta = localStorage.getItem(STORAGE_META_KEY);
+
+      if (cached && !forceNetwork) {
+        try {
+          productMap = new Map(JSON.parse(cached));
+          dbStatus.textContent = cachedMeta || `${productMap.size} art. (caché)`;
+        } catch (e) {}
+      }
+
+      try {
+        dbStatus.textContent = 'Sincronizando con GitHub...';
+        let fileList = [];
+        let patchesCount = 0;
+        let basesCount = 0;
+
+        const manifestRes = await fetch(`${MANIFEST_URL}?t=${Date.now()}`);
+        if (manifestRes.ok) {
+          const manifest = await manifestRes.json();
+          const bases = Array.isArray(manifest.bases) ? manifest.bases : [];
+          const parches = Array.isArray(manifest.parches) ? manifest.parches : [];
+          basesCount = bases.length;
+          patchesCount = parches.length;
+          fileList = [...bases, ...parches];
+        } else {
+          fileList = [FALLBACK_EXCEL];
+          basesCount = 1;
+        }
+
+        const freshMap = new Map();
+        let loadedFiles = 0;
+
+        for (const fileName of fileList) {
+          const res = await fetch(`./${fileName}?t=${Date.now()}`);
+          if (res.ok) {
+            const buffer = await res.arrayBuffer();
+            mergeWorkbookIntoMap(buffer, freshMap);
+            loadedFiles++;
+          }
+        }
+
+        if (loadedFiles === 0) throw new Error('Sin archivos remotos');
+
+        productMap = freshMap;
+        activeBasesCount = basesCount;
+        activePatchesCount = patchesCount;
+
+        const now = new Date().toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit' });
+        const summary = patchesCount > 0
+          ? `${basesCount} base(s) + ${patchesCount} parche(s) · ${now}`
+          : `${basesCount} base(s) · ${now}`;
+
+        saveCacheAndStatus(summary);
+      } catch (err) {
+        if (productMap.size > 0) {
+          dbStatus.textContent = `${productMap.size.toLocaleString('es-CL')} art. · Sin conexión`;
+        } else {
+          dbStatus.textContent = 'Sin base cargada (toca subir arriba)';
+        }
+      }
+    }
+
+    function lookupProduct(rawInput) {
+      const cleanDigits = String(rawInput || '').replace(/\D/g, '');
+      btnClear.style.display = cleanDigits.length > 0 ? 'block' : 'none';
+
+      if (cleanDigits.length < 6) {
+        resultCard.style.display = 'none';
+        statusMsg.className = 'message-box';
+        statusMsg.style.display = 'block';
+        statusMsg.textContent = cleanDigits.length === 0
+          ? 'Ingresa un código de 6 dígitos o toca el ícono de barras para escanear.'
+          : `Faltan ${6 - cleanDigits.length} dígitos...`;
+        return;
+      }
+
+      const code6 = cleanDigits.slice(0, 6);
+      const item = productMap.get(code6);
+
+      if (!item) {
+        resultCard.style.display = 'none';
+        statusMsg.className = 'message-box error';
+        statusMsg.style.display = 'block';
+        statusMsg.textContent = `Código ${code6} no encontrado en las bases cargadas.`;
+        return;
+      }
+
+      statusMsg.style.display = 'none';
+      resultCard.style.display = 'block';
+
+      const obsLower = String(item.observaciones).toLowerCase();
+      let stateClass = 'mantiene';
+      if (obsLower.includes('baja')) stateClass = 'baja';
+      else if (obsLower.includes('sube') || obsLower.includes('alza')) stateClass = 'sube';
+
+      const banner = document.getElementById('price-banner');
+      const pill = document.getElementById('res-estado-pill');
+      banner.className = `price-banner ${stateClass}`;
+      pill.className = `status-pill ${stateClass}`;
+      pill.textContent = item.observaciones;
+
+      document.getElementById('res-precio-nuevo').textContent = formatMoney(item.nuevo);
+      document.getElementById('res-nombre').textContent = item.nombre;
+      document.getElementById('res-articulo').textContent = item.articulo;
+      document.getElementById('res-temporada').textContent = item.temporada;
+      document.getElementById('res-depto').textContent = item.depto;
+      document.getElementById('res-linea').textContent = item.linea;
+      document.getElementById('res-marca').textContent = item.marca;
+      document.getElementById('res-zona').textContent = item.foto ? `${item.zona} · ${item.foto}` : item.zona;
+      document.getElementById('res-obs1').textContent = item.obs1;
+      document.getElementById('res-obs2').textContent = item.obs2;
+
+      const obsEl = document.getElementById('res-observaciones');
+      obsEl.textContent = item.observaciones;
+      obsEl.className = stateClass === 'baja' ? 'field-val text-green' : (stateClass === 'sube' ? 'field-val text-amber' : 'field-val');
+
+      document.getElementById('res-block').textContent = item.block;
+    }
+
+    async function startScanner() {
+      if (isScanning) {
+        await stopScanner();
+        return;
+      }
+
+      scannerWrapper.style.display = 'block';
+      btnScan.classList.add('active');
+
+      const linearFormats = [
+        Html5QrcodeSupportedFormats.CODE_128,
+        Html5QrcodeSupportedFormats.EAN_13,
+        Html5QrcodeSupportedFormats.EAN_8,
+        Html5QrcodeSupportedFormats.UPC_A,
+        Html5QrcodeSupportedFormats.UPC_E,
+        Html5QrcodeSupportedFormats.CODE_39,
+        Html5QrcodeSupportedFormats.ITF
+      ];
+
+      try {
+        html5QrCode = new Html5Qrcode("reader", {
+          formatsToSupport: linearFormats,
+          verbose: false
+        });
+
+        await html5QrCode.start(
+          { facingMode: "environment" },
+          {
+            fps: 10,
+            qrbox: { width: 260, height: 90 },
+            aspectRatio: 1.777
+          },
+          (decodedText) => {
+            const digits = decodedText.replace(/\D/g, '');
+            if (digits.length >= 6) {
+              const firstSix = digits.slice(0, 6);
+              codeInput.value = firstSix;
+              if (navigator.vibrate) navigator.vibrate(60);
+              stopScanner();
+              lookupProduct(firstSix);
+            }
+          },
+          () => {}
+        );
+        isScanning = true;
+      } catch (err) {
+        scannerWrapper.style.display = 'none';
+        btnScan.classList.remove('active');
+        alert('No se pudo activar la cámara. Revisa los permisos del navegador.');
+      }
+    }
+
+    async function stopScanner() {
+      if (html5QrCode && isScanning) {
+        try {
+          await html5QrCode.stop();
+          html5QrCode.clear();
+        } catch (e) {}
+      }
+      isScanning = false;
+      scannerWrapper.style.display = 'none';
+      btnScan.classList.remove('active');
+    }
+
+    codeInput.addEventListener('input', (e) => lookupProduct(e.target.value));
+
+    btnClear.addEventListener('click', () => {
+      codeInput.value = '';
+      lookupProduct('');
+      codeInput.focus();
+    });
+
+    btnScan.addEventListener('click', startScanner);
+    btnCloseCam.addEventListener('click', stopScanner);
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden && isScanning) stopScanner();
+    });
+
+    document.getElementById('btn-sync').addEventListener('click', () => initDatabase(true));
+
+    document.getElementById('btn-upload-menu').addEventListener('click', () => {
+      uploadModal.classList.add('open');
+    });
+
+    document.getElementById('btn-close-modal').addEventListener('click', () => {
+      uploadModal.classList.remove('open');
+    });
+
+    document.getElementById('opt-replace').addEventListener('click', () => {
+      uploadMode = 'replace';
+      uploadModal.classList.remove('open');
+      fileInput.click();
+    });
+
+    document.getElementById('opt-patch').addEventListener('click', () => {
+      uploadMode = 'patch';
+      uploadModal.classList.remove('open');
+      fileInput.click();
+    });
+
+    fileInput.addEventListener('change', async (e) => {
+      const files = Array.from(e.target.files || []);
+      if (files.length === 0) return;
+
+      const workingMap = uploadMode === 'replace' ? new Map() : new Map(productMap);
+
+      for (const file of files) {
+        const buffer = await file.arrayBuffer();
+        mergeWorkbookIntoMap(buffer, workingMap);
+      }
+
+      productMap = workingMap;
+      const now = new Date().toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit' });
+
+      if (uploadMode === 'replace') {
+        activeBasesCount = files.length;
+        activePatchesCount = 0;
+        saveCacheAndStatus(`${files.length} base(s) local · ${now}`);
+      } else {
+        activePatchesCount += files.length;
+        saveCacheAndStatus(`Base + ${activePatchesCount} parche(s) · ${now}`);
+      }
+
+      fileInput.value = '';
+    });
+
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+
+    initDatabase(false);
+  </script>
+</body>
+</html>

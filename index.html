@@ -241,7 +241,7 @@
       color: #fff;
     }
 
-    /* Visor compacto de cámara */
+    /* Visor compacto de cámara de alta velocidad */
     #scanner-wrapper {
       display: none;
       margin-top: 12px;
@@ -249,21 +249,66 @@
       border: 1px solid var(--border);
       border-radius: 12px;
       overflow: hidden;
+      position: relative;
+    }
+
+    .viewport-box {
+      position: relative;
+      width: 100%;
+      height: 185px;
+      overflow: hidden;
+      background: #000;
+    }
+
+    #native-video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: none;
     }
 
     #reader {
       width: 100%;
-      max-height: 200px;
+      height: 185px;
       overflow: hidden;
+      display: none;
     }
 
     #reader video {
       object-fit: cover !important;
-      max-height: 200px !important;
+      height: 185px !important;
+    }
+
+    /* Guía visual láser para apuntar rápido */
+    .scan-guide {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .scan-guide-frame {
+      width: 82%;
+      height: 76px;
+      border: 2px solid rgba(59, 130, 246, 0.85);
+      border-radius: 10px;
+      box-shadow: 0 0 0 999px rgba(0, 0, 0, 0.42);
+      position: relative;
+    }
+
+    .scan-guide-line {
+      position: absolute;
+      left: 8px;
+      right: 8px;
+      top: 50%;
+      height: 2px;
+      background: rgba(239, 68, 68, 0.85);
     }
 
     .scanner-hint {
-      background: rgba(18, 18, 18, 0.9);
+      background: rgba(18, 18, 18, 0.95);
       color: var(--muted);
       font-size: 12px;
       padding: 7px 10px;
@@ -591,10 +636,19 @@
         </button>
       </div>
 
+      <!-- Visor rápido de código de barras -->
       <div id="scanner-wrapper">
-        <div id="reader"></div>
+        <div class="viewport-box">
+          <video id="native-video" playsinline muted autoplay></video>
+          <div id="reader"></div>
+          <div class="scan-guide" id="scan-guide">
+            <div class="scan-guide-frame">
+              <div class="scan-guide-line"></div>
+            </div>
+          </div>
+        </div>
         <div class="scanner-hint">
-          <span>Apunta solo al código de barras lineal</span>
+          <span id="scanner-mode-label">Lectura instantánea de barras</span>
           <button class="close-cam-btn" id="btn-close-cam">Cerrar</button>
         </div>
       </div>
@@ -750,6 +804,8 @@
 
     let productMap = new Map();
     let html5QrCode = null;
+    let nativeStream = null;
+    let scanLoopId = null;
     let isScanning = false;
     let localUploadMode = 'replace';
     let activePatchesCount = 0;
@@ -761,6 +817,9 @@
     const btnScan = document.getElementById('btn-scan');
     const btnCloseCam = document.getElementById('btn-close-cam');
     const scannerWrapper = document.getElementById('scanner-wrapper');
+    const nativeVideo = document.getElementById('native-video');
+    const readerDiv = document.getElementById('reader');
+    const scanGuide = document.getElementById('scan-guide');
     const resultCard = document.getElementById('result-card');
     const statusMsg = document.getElementById('status-msg');
     const dbStatus = document.getElementById('db-status');
@@ -798,13 +857,26 @@
       return String(val).trim();
     }
 
+    // Busca el valor de columna tolerando espacios extra o diferencias de mayúsculas
+    function getColValue(row, possibleNames) {
+      const keys = Object.keys(row);
+      for (const target of possibleNames) {
+        const cleanTarget = target.toLowerCase().replace(/\s+/g, '');
+        const foundKey = keys.find(k => k.toLowerCase().replace(/\s+/g, '') === cleanTarget);
+        if (foundKey !== undefined && row[foundKey] !== '' && row[foundKey] !== null && row[foundKey] !== undefined) {
+          return row[foundKey];
+        }
+      }
+      return '';
+    }
+
     function mergeWorkbookIntoMap(arrayBuffer, targetMap) {
       const workbook = XLSX.read(arrayBuffer, { type: 'array' });
       const sheetName = workbook.SheetNames.includes('VISUAL') ? 'VISUAL' : workbook.SheetNames[0];
       const rows = XLSX.utils.sheet_to_json(workbook.Sheets[sheetName], { defval: '' });
 
       rows.forEach(row => {
-        const rawArt = row['ARTÍCULO'] ?? row['ARTICULO'] ?? row['SKU'] ?? '';
+        const rawArt = getColValue(row, ['ARTÍCULO', 'ARTICULO', 'SKU', 'CODIGO', 'CÓDIGO']);
         const key = normalizeCode(rawArt);
         if (!key) return;
 
@@ -824,22 +896,25 @@
           zona: '-'
         };
 
-        const nombre = cleanVal(row['NOMBRE']);
-        const depto = cleanVal(row['DEPTO']);
-        const linea = cleanVal(row['LÍNEA'] ?? row['LINEA']);
-        const marca = cleanVal(row['MARCA']);
-        const temporada = cleanVal(row['TEMPORADA']);
-        const nuevo = row['$ NUEVO'] !== '' && row['$ NUEVO'] !== undefined
-          ? row['$ NUEVO']
-          : (row['$ VIGENTE'] !== '' && row['$ VIGENTE'] !== undefined ? row['$ VIGENTE'] : '');
-        const obs1 = cleanVal(row['OBS1']);
-        const obs2 = row['OBS2'] !== '' && row['OBS2'] !== undefined
-          ? String(row['OBS2']).replace(/\.0$/, '').trim()
-          : '';
-        const observaciones = cleanVal(row['OBSERVACIONES']);
-        const foto = cleanVal(row['FOTO']);
-        const block = cleanVal(row['BLOCK']);
-        const zona = cleanVal(row['ZONA']);
+        const nombre = cleanVal(getColValue(row, ['NOMBRE', 'DESCRIPCION', 'DESCRIPCIÓN', 'PRODUCTO']));
+        const depto = cleanVal(getColValue(row, ['DEPTO', 'DEPARTAMENTO']));
+        const linea = cleanVal(getColValue(row, ['LÍNEA', 'LINEA']));
+        const marca = cleanVal(getColValue(row, ['MARCA']));
+        const temporada = cleanVal(getColValue(row, ['TEMPORADA']));
+
+        const nuevo = getColValue(row, [
+          '$ NUEVO', '$NUEVO', 'PRECIO NUEVO', 'PRECIONUEVO',
+          '$ VIGENTE', '$VIGENTE', 'PRECIO VIGENTE', 'PRECIO',
+          '$ OFERTA', '$OFERTA', 'VALOR'
+        ]);
+
+        const obs1 = cleanVal(getColValue(row, ['OBS1']));
+        const rawObs2 = getColValue(row, ['OBS2']);
+        const obs2 = rawObs2 !== '' ? String(rawObs2).replace(/\.0$/, '').trim() : '';
+        const observaciones = cleanVal(getColValue(row, ['OBSERVACIONES', 'OBSERVACION', 'ESTADO']));
+        const foto = cleanVal(getColValue(row, ['FOTO']));
+        const block = cleanVal(getColValue(row, ['BLOCK', 'BLOQUE']));
+        const zona = cleanVal(getColValue(row, ['ZONA']));
 
         targetMap.set(key, {
           articulo: key,
@@ -1008,7 +1083,20 @@
       document.getElementById('res-block').textContent = item.block;
     }
 
-    // Escáner lineal (bloqueando QR)
+    // --- Escáner de alta velocidad (Nativo Hardware + Fallback JS) ---
+    function handleScannedCode(rawText) {
+      const digits = String(rawText || '').replace(/\D/g, '');
+      if (digits.length >= 6) {
+        const firstSix = digits.slice(0, 6);
+        codeInput.value = firstSix;
+        if (navigator.vibrate) navigator.vibrate(50);
+        stopScanner();
+        lookupProduct(firstSix);
+        return true;
+      }
+      return false;
+    }
+
     async function startScanner() {
       if (isScanning) {
         await stopScanner();
@@ -1017,6 +1105,60 @@
 
       scannerWrapper.style.display = 'block';
       btnScan.classList.add('active');
+
+      // 1. Intentar API nativa BarcodeDetector (acelerada por hardware en Android Chrome, igual que AppSheet)
+      if ('BarcodeDetector' in window) {
+        try {
+          const supported = await BarcodeDetector.getSupportedFormats();
+          const wantedLinear = ['code_128', 'ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_39', 'itf'];
+          const formats = wantedLinear.filter(f => supported.includes(f));
+
+          if (formats.length > 0) {
+            const detector = new BarcodeDetector({ formats });
+            nativeStream = await navigator.mediaDevices.getUserMedia({
+              video: {
+                facingMode: { ideal: 'environment' },
+                width: { ideal: 1280 },
+                height: { ideal: 720 },
+                focusMode: { ideal: 'continuous' }
+              },
+              audio: false
+            });
+
+            nativeVideo.srcObject = nativeStream;
+            nativeVideo.style.display = 'block';
+            readerDiv.style.display = 'none';
+            scanGuide.style.display = 'flex';
+            await nativeVideo.play();
+            isScanning = true;
+
+            const detectFrame = async () => {
+              if (!isScanning) return;
+              try {
+                if (nativeVideo.readyState >= 2) {
+                  const barcodes = await detector.detect(nativeVideo);
+                  for (const bc of barcodes) {
+                    if (handleScannedCode(bc.rawValue)) return;
+                  }
+                }
+              } catch (e) {}
+              if (isScanning) {
+                scanLoopId = requestAnimationFrame(detectFrame);
+              }
+            };
+
+            scanLoopId = requestAnimationFrame(detectFrame);
+            return;
+          }
+        } catch (err) {
+          // Si falla el acceso nativo, cae automáticamente al motor de respaldo
+        }
+      }
+
+      // 2. Respaldo optimizado html5-qrcode (25 FPS y enfoque continuo)
+      nativeVideo.style.display = 'none';
+      scanGuide.style.display = 'none';
+      readerDiv.style.display = 'block';
 
       const linearFormats = [
         Html5QrcodeSupportedFormats.CODE_128,
@@ -1037,20 +1179,16 @@
         await html5QrCode.start(
           { facingMode: "environment" },
           {
-            fps: 10,
-            qrbox: { width: 260, height: 90 },
-            aspectRatio: 1.777
-          },
-          (decodedText) => {
-            const digits = decodedText.replace(/\D/g, '');
-            if (digits.length >= 6) {
-              const firstSix = digits.slice(0, 6);
-              codeInput.value = firstSix;
-              if (navigator.vibrate) navigator.vibrate(60);
-              stopScanner();
-              lookupProduct(firstSix);
+            fps: 25,
+            qrbox: { width: 270, height: 85 },
+            videoConstraints: {
+              facingMode: "environment",
+              width: { ideal: 1280 },
+              height: { ideal: 720 },
+              focusMode: "continuous"
             }
           },
+          (decodedText) => handleScannedCode(decodedText),
           () => {}
         );
         isScanning = true;
@@ -1062,13 +1200,23 @@
     }
 
     async function stopScanner() {
-      if (html5QrCode && isScanning) {
+      isScanning = false;
+      if (scanLoopId) {
+        cancelAnimationFrame(scanLoopId);
+        scanLoopId = null;
+      }
+      if (nativeStream) {
+        nativeStream.getTracks().forEach(t => t.stop());
+        nativeStream = null;
+        nativeVideo.srcObject = null;
+      }
+      if (html5QrCode) {
         try {
           await html5QrCode.stop();
           html5QrCode.clear();
         } catch (e) {}
+        html5QrCode = null;
       }
-      isScanning = false;
       scannerWrapper.style.display = 'none';
       btnScan.classList.remove('active');
     }

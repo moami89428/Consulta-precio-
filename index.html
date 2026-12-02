@@ -18,7 +18,6 @@
       --text: #f3f4f6;
       --muted: #9ca3af;
       --accent: #3b82f6;
-      --accent-hover: #2563eb;
       --green: #10b981;
       --green-bg: rgba(16, 185, 129, 0.15);
       --amber: #f59e0b;
@@ -73,36 +72,22 @@
       line-height: 1.3;
     }
 
-    .db-status.warn {
-      color: var(--amber);
-    }
-
-    .db-status.ok {
-      color: var(--green);
-    }
-
-    .header-actions {
-      display: flex;
-      gap: 8px;
-      flex-shrink: 0;
-    }
-
-    .menu-btn {
+    .base-menu-btn {
       background: var(--surface-2);
       border: 1px solid var(--border);
       color: var(--text);
-      height: 38px;
-      padding: 0 12px;
+      padding: 8px 12px;
       border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
       display: flex;
       align-items: center;
       gap: 6px;
-      font-size: 13px;
-      font-weight: 500;
       cursor: pointer;
+      flex-shrink: 0;
     }
 
-    .menu-btn:active {
+    .base-menu-btn:active {
       background: #333;
     }
 
@@ -114,28 +99,24 @@
       flex: 1;
     }
 
-    /* Banner destacado cuando no hay base cargada */
-    .setup-card {
-      display: none;
+    /* Pantalla bienvenida sin base */
+    .welcome-card {
       background: var(--surface);
-      border: 1px solid rgba(59, 130, 246, 0.45);
+      border: 1px solid var(--border);
       border-radius: 14px;
-      padding: 20px 18px;
-      margin-bottom: 18px;
+      padding: 24px 18px;
       text-align: center;
+      display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 10px;
+      gap: 12px;
+      margin-top: 12px;
     }
 
-    .setup-card.visible {
-      display: flex;
-    }
-
-    .setup-icon {
-      width: 46px;
-      height: 46px;
-      border-radius: 12px;
+    .welcome-icon {
+      width: 52px;
+      height: 52px;
+      border-radius: 14px;
       background: rgba(59, 130, 246, 0.15);
       color: var(--accent);
       display: flex;
@@ -143,60 +124,47 @@
       justify-content: center;
     }
 
-    .setup-title {
-      font-size: 16px;
+    .welcome-card h2 {
+      font-size: 17px;
       font-weight: 600;
-      color: var(--text);
     }
 
-    .setup-desc {
+    .welcome-card p {
       font-size: 13px;
       color: var(--muted);
       line-height: 1.45;
-      max-width: 340px;
+      max-width: 320px;
     }
 
-    .primary-download-btn {
-      margin-top: 4px;
-      width: 100%;
+    .primary-btn {
       background: var(--accent);
       color: #fff;
       border: none;
       border-radius: 10px;
-      padding: 13px 16px;
-      font-size: 15px;
+      padding: 13px 18px;
+      font-size: 14px;
       font-weight: 600;
+      width: 100%;
+      max-width: 290px;
+      cursor: pointer;
       display: flex;
       align-items: center;
       justify-content: center;
       gap: 8px;
-      cursor: pointer;
     }
 
-    .primary-download-btn:active {
-      background: var(--accent-hover);
-    }
-
-    .primary-download-btn:disabled {
+    .primary-btn:disabled {
       opacity: 0.6;
-      cursor: wait;
     }
 
-    .secondary-link-btn {
+    .secondary-link {
       background: transparent;
       border: none;
       color: var(--muted);
-      font-size: 12px;
+      font-size: 13px;
       text-decoration: underline;
-      padding: 4px;
       cursor: pointer;
-    }
-
-    .setup-feedback {
-      font-size: 12px;
-      color: #fca5a5;
-      display: none;
-      margin-top: 2px;
+      margin-top: 4px;
     }
 
     /* Buscador */
@@ -281,7 +249,6 @@
       border: 1px solid var(--border);
       border-radius: 12px;
       overflow: hidden;
-      position: relative;
     }
 
     #reader {
@@ -299,7 +266,6 @@
       background: rgba(18, 18, 18, 0.9);
       color: var(--muted);
       font-size: 12px;
-      text-align: center;
       padding: 7px 10px;
       display: flex;
       justify-content: space-between;
@@ -316,10 +282,9 @@
       cursor: pointer;
     }
 
-    /* Mensajes */
     .message-box {
-      margin-top: 16px;
-      padding: 18px;
+      margin-top: 20px;
+      padding: 20px;
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 12px;
@@ -355,10 +320,7 @@
     .price-banner.sube { background: var(--amber-bg); }
     .price-banner.mantiene { background: var(--surface-2); }
 
-    .price-main {
-      display: flex;
-      flex-direction: column;
-    }
+    .price-main { display: flex; flex-direction: column; }
 
     .price-tag-label {
       font-size: 11px;
@@ -407,10 +369,7 @@
       border: 1px solid rgba(156, 163, 175, 0.3);
     }
 
-    .field-list {
-      display: flex;
-      flex-direction: column;
-    }
+    .field-list { display: flex; flex-direction: column; }
 
     .field-row {
       padding: 11px 16px;
@@ -420,9 +379,7 @@
       gap: 3px;
     }
 
-    .field-row:last-child {
-      border-bottom: none;
-    }
+    .field-row:last-child { border-bottom: none; }
 
     .field-grid {
       display: grid;
@@ -430,13 +387,8 @@
       border-bottom: 1px solid var(--border);
     }
 
-    .field-grid .field-row {
-      border-bottom: none;
-    }
-
-    .field-grid .field-row:first-child {
-      border-right: 1px solid var(--border);
-    }
+    .field-grid .field-row { border-bottom: none; }
+    .field-grid .field-row:first-child { border-right: 1px solid var(--border); }
 
     .field-label {
       font-size: 11px;
@@ -453,16 +405,12 @@
       word-break: break-word;
     }
 
-    .field-val.highlight {
-      font-size: 17px;
-      font-weight: 600;
-    }
-
+    .field-val.highlight { font-size: 17px; font-weight: 600; }
     .text-green { color: #6ee7b7; font-weight: 600; }
     .text-amber { color: #fcd34d; font-weight: 600; }
 
-    /* Drawer / Menú de gestión de bases */
-    .drawer-backdrop {
+    /* Panel inferior (Bottom Sheet) */
+    .sheet-backdrop {
       display: none;
       position: fixed;
       inset: 0;
@@ -472,161 +420,103 @@
       justify-content: center;
     }
 
-    .drawer-backdrop.open {
-      display: flex;
-    }
+    .sheet-backdrop.open { display: flex; }
 
-    .drawer-sheet {
+    .sheet-card {
       background: var(--surface);
       border-top: 1px solid var(--border);
       border-radius: 18px 18px 0 0;
       width: 100%;
       max-width: 540px;
-      padding: 18px 18px 28px;
+      padding: 18px 16px 26px;
       display: flex;
       flex-direction: column;
-      gap: 12px;
-      animation: slideUp 0.18s ease-out;
+      gap: 10px;
+      max-height: 90vh;
+      overflow-y: auto;
     }
 
-    @keyframes slideUp {
-      from { transform: translateY(30px); opacity: 0.6; }
-      to { transform: translateY(0); opacity: 1; }
-    }
-
-    .drawer-header {
+    .sheet-header {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding-bottom: 4px;
-      border-bottom: 1px solid var(--border);
+      margin-bottom: 4px;
     }
 
-    .drawer-title {
-      font-size: 16px;
-      font-weight: 600;
-      color: var(--text);
-    }
+    .sheet-title { font-size: 16px; font-weight: 600; }
 
-    .drawer-close-x {
+    .sheet-close {
       background: var(--surface-2);
       border: 1px solid var(--border);
       color: var(--muted);
-      width: 32px;
-      height: 32px;
       border-radius: 8px;
+      padding: 5px 10px;
+      font-size: 12px;
       cursor: pointer;
     }
 
-    .db-summary-box {
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 10px 12px;
-      font-size: 12px;
-      color: var(--muted);
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-
-    .db-summary-box strong {
-      color: var(--text);
-      font-size: 13px;
-    }
-
-    .menu-section-label {
-      font-size: 11px;
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.7px;
-      color: var(--muted);
-      margin-top: 2px;
-    }
-
-    .menu-action {
+    .menu-item {
       background: var(--surface-2);
       border: 1px solid var(--border);
-      border-radius: 11px;
+      border-radius: 10px;
       padding: 12px 14px;
       text-align: left;
       color: var(--text);
       cursor: pointer;
       display: flex;
-      align-items: center;
-      gap: 12px;
+      flex-direction: column;
+      gap: 3px;
     }
 
-    .menu-action:active {
-      border-color: var(--accent);
+    .menu-item:active { border-color: var(--accent); }
+    .menu-item strong { font-size: 14px; }
+    .menu-item span { font-size: 12px; color: var(--muted); }
+    .menu-item.admin { border-color: rgba(59, 130, 246, 0.45); }
+    .menu-item.danger strong { color: #fca5a5; }
+
+    /* Formulario Admin GitHub */
+    .admin-box {
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
     }
 
-    .menu-action.primary {
-      background: rgba(59, 130, 246, 0.12);
-      border-color: rgba(59, 130, 246, 0.45);
-    }
+    .admin-box.open { display: flex; }
 
-    .menu-action.danger {
-      background: rgba(239, 68, 68, 0.08);
-      border-color: rgba(239, 68, 68, 0.3);
-    }
-
-    .action-icon {
-      width: 36px;
-      height: 36px;
-      border-radius: 9px;
-      background: var(--surface);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-      color: var(--accent);
-    }
-
-    .menu-action.danger .action-icon {
-      color: var(--red);
-    }
-
-    .action-text {
+    .input-group {
       display: flex;
       flex-direction: column;
-      gap: 2px;
+      gap: 4px;
     }
 
-    .action-text strong {
-      font-size: 14px;
+    .input-group label {
+      font-size: 11px;
+      color: var(--muted);
+      text-transform: uppercase;
+      font-weight: 600;
+    }
+
+    .input-group input, .input-group select {
+      background: var(--surface);
+      border: 1px solid var(--border);
       color: var(--text);
+      border-radius: 8px;
+      padding: 10px;
+      font-size: 14px;
+      outline: none;
     }
 
-    .action-text span {
+    .admin-log {
       font-size: 12px;
       color: var(--muted);
-      line-height: 1.3;
+      line-height: 1.4;
     }
 
-    /* Toast notificación */
-    .toast {
-      position: fixed;
-      bottom: 20px;
-      left: 50%;
-      transform: translateX(-50%);
-      background: #27272a;
-      color: #f4f4f5;
-      border: 1px solid #3f3f46;
-      padding: 10px 16px;
-      border-radius: 10px;
-      font-size: 13px;
-      font-weight: 500;
-      z-index: 80;
-      box-shadow: 0 8px 20px rgba(0,0,0,0.45);
-      display: none;
-      max-width: 90%;
-      text-align: center;
-    }
-
-    #file-input {
-      display: none;
-    }
+    .hidden { display: none !important; }
   </style>
 </head>
 <body>
@@ -636,248 +526,236 @@
       <h1>Consulta Precio</h1>
       <span class="db-status" id="db-status">Verificando base...</span>
     </div>
-    <div class="header-actions">
-      <button class="menu-btn" id="btn-open-menu" aria-label="Menú de base de datos">
-        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <ellipse cx="12" cy="5" rx="9" ry="3"></ellipse>
-          <path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"></path>
-          <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"></path>
-        </svg>
-        <span>Base</span>
-      </button>
-    </div>
-    <input type="file" id="file-input" accept=".xlsx,.xls,.csv" multiple>
+    <button class="base-menu-btn" id="btn-open-menu">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <ellipse cx="12" cy="5" rx="9" ry="3"></ellipse>
+        <path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"></path>
+        <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"></path>
+      </svg>
+      Base
+    </button>
+    <input type="file" id="file-input" accept=".xlsx,.xls,.csv" multiple class="hidden">
+    <input type="file" id="admin-file-input" accept=".xlsx,.xls" multiple class="hidden">
   </header>
 
   <main>
-    <!-- Tarjeta intuitiva cuando el equipo nuevo no tiene base descargada -->
-    <div class="setup-card" id="setup-card">
-      <div class="setup-icon">
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Pantalla inicial cuando no hay datos -->
+    <section class="welcome-card hidden" id="welcome-screen">
+      <div class="welcome-icon">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
           <polyline points="7 10 12 15 17 10"></polyline>
           <line x1="12" y1="15" x2="12" y2="3"></line>
         </svg>
       </div>
-      <div class="setup-title">Base de precios no descargada</div>
-      <div class="setup-desc">
-        Para consultar productos en este equipo, descarga primero la lista actualizada de precios.
-      </div>
-      <button class="primary-download-btn" id="btn-hero-download">
-        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-          <polyline points="7 10 12 15 17 10"></polyline>
-          <line x1="12" y1="15" x2="12" y2="3"></line>
-        </svg>
-        <span id="hero-btn-text">Descargar base para consultar</span>
+      <h2>Base de precios sin descargar</h2>
+      <p>Descarga la última lista publicada para consultar precios por código o escáner sin conexión.</p>
+      <button class="primary-btn" id="btn-welcome-download">
+        Descargar base para consultar
       </button>
-      <div class="setup-feedback" id="setup-feedback"></div>
-      <button class="secondary-link-btn" id="btn-hero-local">
+      <button class="secondary-link" id="btn-welcome-local">
         O cargar archivo Excel desde este teléfono
       </button>
-    </div>
+    </section>
 
-    <label class="search-label" for="code-input">ART_BUSCAR (6 O 9 DÍGITOS)</label>
-    <div class="search-box">
-      <input 
-        type="tel" 
-        id="code-input" 
-        inputmode="numeric" 
-        pattern="[0-9]*" 
-        maxlength="9" 
-        placeholder="Ingresa 6 dígitos o escanea..." 
-        autocomplete="off"
-      >
-      <button class="clear-btn" id="btn-clear" aria-label="Limpiar">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <line x1="18" y1="6" x2="6" y2="18"></line>
-          <line x1="6" y1="6" x2="18" y2="18"></line>
-        </svg>
-      </button>
-      <button class="scan-trigger" id="btn-scan" aria-label="Escanear código de barras">
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M3 7V5a2 2 0 0 1 2-2h2"></path>
-          <path d="M17 3h2a2 2 0 0 1 2 2v2"></path>
-          <path d="M21 17v2a2 2 0 0 1-2 2h-2"></path>
-          <path d="M7 21H5a2 2 0 0 1-2-2v-2"></path>
-          <line x1="7" y1="8" x2="7" y2="16"></line>
-          <line x1="10" y1="8" x2="10" y2="16"></line>
-          <line x1="14" y1="8" x2="14" y2="16"></line>
-          <line x1="17" y1="8" x2="17" y2="16"></line>
-        </svg>
-      </button>
-    </div>
-
-    <div id="scanner-wrapper">
-      <div id="reader"></div>
-      <div class="scanner-hint">
-        <span>Apunta solo al código de barras lineal</span>
-        <button class="close-cam-btn" id="btn-close-cam">Cerrar</button>
-      </div>
-    </div>
-
-    <div class="message-box" id="status-msg">
-      Ingresa un código de 6 dígitos o toca el ícono de barras para escanear.
-    </div>
-
-    <div class="result-card" id="result-card">
-      <div class="price-banner" id="price-banner">
-        <div class="price-main">
-          <span class="price-tag-label">Precio Nuevo</span>
-          <span class="price-value" id="res-precio-nuevo">$0</span>
-        </div>
-        <span class="status-pill" id="res-estado-pill">-</span>
+    <!-- Buscador activo -->
+    <section id="query-screen">
+      <label class="search-label" for="code-input">ART_BUSCAR (6 O 9 DÍGITOS)</label>
+      <div class="search-box">
+        <input 
+          type="tel" 
+          id="code-input" 
+          inputmode="numeric" 
+          pattern="[0-9]*" 
+          maxlength="9" 
+          placeholder="Ingresa 6 dígitos o escanea..." 
+          autocomplete="off"
+        >
+        <button class="clear-btn" id="btn-clear" aria-label="Limpiar">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+        <button class="scan-trigger" id="btn-scan" aria-label="Escanear código de barras">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 7V5a2 2 0 0 1 2-2h2"></path>
+            <path d="M17 3h2a2 2 0 0 1 2 2v2"></path>
+            <path d="M21 17v2a2 2 0 0 1-2 2h-2"></path>
+            <path d="M7 21H5a2 2 0 0 1-2-2v-2"></path>
+            <line x1="7" y1="8" x2="7" y2="16"></line>
+            <line x1="10" y1="8" x2="10" y2="16"></line>
+            <line x1="14" y1="8" x2="14" y2="16"></line>
+            <line x1="17" y1="8" x2="17" y2="16"></line>
+          </svg>
+        </button>
       </div>
 
-      <div class="field-list">
-        <div class="field-row">
-          <span class="field-label">Nombre</span>
-          <span class="field-val highlight" id="res-nombre">-</span>
-        </div>
-
-        <div class="field-grid">
-          <div class="field-row">
-            <span class="field-label">Artículo</span>
-            <span class="field-val" id="res-articulo">-</span>
-          </div>
-          <div class="field-row">
-            <span class="field-label">Temporada</span>
-            <span class="field-val" id="res-temporada">-</span>
-          </div>
-        </div>
-
-        <div class="field-grid">
-          <div class="field-row">
-            <span class="field-label">Depto</span>
-            <span class="field-val" id="res-depto">-</span>
-          </div>
-          <div class="field-row">
-            <span class="field-label">Línea</span>
-            <span class="field-val" id="res-linea">-</span>
-          </div>
-        </div>
-
-        <div class="field-grid">
-          <div class="field-row">
-            <span class="field-label">Marca</span>
-            <span class="field-val" id="res-marca">-</span>
-          </div>
-          <div class="field-row">
-            <span class="field-label">Zona / Foto</span>
-            <span class="field-val" id="res-zona">-</span>
-          </div>
-        </div>
-
-        <div class="field-grid">
-          <div class="field-row">
-            <span class="field-label">OBS1</span>
-            <span class="field-val" id="res-obs1">-</span>
-          </div>
-          <div class="field-row">
-            <span class="field-label">OBS2</span>
-            <span class="field-val" id="res-obs2">-</span>
-          </div>
-        </div>
-
-        <div class="field-row">
-          <span class="field-label">Observaciones</span>
-          <span class="field-val" id="res-observaciones">-</span>
-        </div>
-
-        <div class="field-row">
-          <span class="field-label">Block</span>
-          <span class="field-val" id="res-block">-</span>
+      <div id="scanner-wrapper">
+        <div id="reader"></div>
+        <div class="scanner-hint">
+          <span>Apunta solo al código de barras lineal</span>
+          <button class="close-cam-btn" id="btn-close-cam">Cerrar</button>
         </div>
       </div>
-    </div>
+
+      <div class="message-box" id="status-msg">
+        Ingresa un código de 6 dígitos o toca el ícono de barras para escanear.
+      </div>
+
+      <div class="result-card" id="result-card">
+        <div class="price-banner" id="price-banner">
+          <div class="price-main">
+            <span class="price-tag-label">Precio Nuevo</span>
+            <span class="price-value" id="res-precio-nuevo">$0</span>
+          </div>
+          <span class="status-pill" id="res-estado-pill">-</span>
+        </div>
+
+        <div class="field-list">
+          <div class="field-row">
+            <span class="field-label">Nombre</span>
+            <span class="field-val highlight" id="res-nombre">-</span>
+          </div>
+
+          <div class="field-grid">
+            <div class="field-row">
+              <span class="field-label">Artículo</span>
+              <span class="field-val" id="res-articulo">-</span>
+            </div>
+            <div class="field-row">
+              <span class="field-label">Temporada</span>
+              <span class="field-val" id="res-temporada">-</span>
+            </div>
+          </div>
+
+          <div class="field-grid">
+            <div class="field-row">
+              <span class="field-label">Depto</span>
+              <span class="field-val" id="res-depto">-</span>
+            </div>
+            <div class="field-row">
+              <span class="field-label">Línea</span>
+              <span class="field-val" id="res-linea">-</span>
+            </div>
+          </div>
+
+          <div class="field-grid">
+            <div class="field-row">
+              <span class="field-label">Marca</span>
+              <span class="field-val" id="res-marca">-</span>
+            </div>
+            <div class="field-row">
+              <span class="field-label">Zona / Foto</span>
+              <span class="field-val" id="res-zona">-</span>
+            </div>
+          </div>
+
+          <div class="field-grid">
+            <div class="field-row">
+              <span class="field-label">OBS1</span>
+              <span class="field-val" id="res-obs1">-</span>
+            </div>
+            <div class="field-row">
+              <span class="field-label">OBS2</span>
+              <span class="field-val" id="res-obs2">-</span>
+            </div>
+          </div>
+
+          <div class="field-row">
+            <span class="field-label">Observaciones</span>
+            <span class="field-val" id="res-observaciones">-</span>
+          </div>
+
+          <div class="field-row">
+            <span class="field-label">Block</span>
+            <span class="field-val" id="res-block">-</span>
+          </div>
+        </div>
+      </div>
+    </section>
   </main>
 
-  <!-- Menú completo de gestión de base de datos -->
-  <div class="drawer-backdrop" id="db-drawer">
-    <div class="drawer-sheet">
-      <div class="drawer-header">
-        <span class="drawer-title">Gestión de Base de Precios</span>
-        <button class="drawer-close-x" id="btn-close-drawer">✕</button>
+  <!-- Menú inferior Base -->
+  <div class="sheet-backdrop" id="base-sheet">
+    <div class="sheet-card">
+      <div class="sheet-header">
+        <span class="sheet-title">Gestión de Base de Precios</span>
+        <button class="sheet-close" id="btn-close-sheet">Cerrar</button>
       </div>
 
-      <div class="db-summary-box">
-        <span>Estado actual:</span>
-        <strong id="drawer-db-count">0 artículos cargados</strong>
+      <button class="menu-item" id="opt-cloud-sync">
+        <strong>Descargar / Actualizar desde la nube</strong>
+        <span>Obtiene las últimas bases y parches publicados para todo el equipo.</span>
+      </button>
+
+      <button class="menu-item" id="opt-local-replace">
+        <strong>Cargar base nueva desde teléfono (Reemplazar)</strong>
+        <span>Selecciona uno o varios Excel completos para reemplazar lo actual.</span>
+      </button>
+
+      <button class="menu-item" id="opt-local-patch">
+        <strong>Aplicar cambios / Parche local (Upsert)</strong>
+        <span>Actualiza precios modificados y agrega artículos nuevos sin borrar el resto.</span>
+      </button>
+
+      <button class="menu-item admin" id="opt-toggle-admin">
+        <strong>Publicar en la nube (Admin)</strong>
+        <span>Sube planillas desde tu teléfono para que todos los usuarios las descarguen.</span>
+      </button>
+
+      <!-- Subpanel Administrador GitHub -->
+      <div class="admin-box" id="admin-panel">
+        <div class="input-group">
+          <label>Usuario GitHub</label>
+          <input type="text" id="gh-owner" placeholder="Ej: tu-usuario">
+        </div>
+        <div class="input-group">
+          <label>Nombre del Repositorio</label>
+          <input type="text" id="gh-repo" placeholder="Ej: consulta-precio">
+        </div>
+        <div class="input-group">
+          <label>Token Personal GitHub (ghp_...)</label>
+          <input type="password" id="gh-token" placeholder="Se guarda solo en este teléfono">
+        </div>
+        <div class="input-group">
+          <label>Tipo de publicación</label>
+          <select id="gh-publish-type">
+            <option value="bases">Bases principales (Reemplaza lista anterior)</option>
+            <option value="parches">Parche de cambios (Se suma sobre la base)</option>
+          </select>
+        </div>
+        <button class="primary-btn" id="btn-admin-select-files" style="max-width:100%;">
+          Seleccionar Excel y Publicar
+        </button>
+        <div class="admin-log" id="admin-log"></div>
+        <button class="secondary-link" id="btn-admin-logout" style="align-self:flex-start;">
+          Borrar credenciales de este teléfono
+        </button>
       </div>
 
-      <span class="menu-section-label">Sincronización en línea</span>
-
-      <button class="menu-action primary" id="menu-sync-github">
-        <div class="action-icon">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <polyline points="23 4 23 10 17 10"></polyline>
-            <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
-          </svg>
-        </div>
-        <div class="action-text">
-          <strong>Descargar / Actualizar desde la nube</strong>
-          <span>Descarga las bases y parches oficiales publicados en GitHub.</span>
-        </div>
-      </button>
-
-      <span class="menu-section-label">Carga manual desde este teléfono</span>
-
-      <button class="menu-action" id="menu-upload-replace">
-        <div class="action-icon">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-            <polyline points="17 8 12 3 7 8"></polyline>
-            <line x1="12" y1="3" x2="12" y2="15"></line>
-          </svg>
-        </div>
-        <div class="action-text">
-          <strong>Cargar base nueva (Reemplazar)</strong>
-          <span>Selecciona 1 o varios Excel completos y reemplaza la base actual.</span>
-        </div>
-      </button>
-
-      <button class="menu-action" id="menu-upload-patch">
-        <div class="action-icon">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M12 20h9"></path>
-            <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
-          </svg>
-        </div>
-        <div class="action-text">
-          <strong>Actualizar precios / Parche</strong>
-          <span>Aplica cambios parciales y agrega artículos nuevos sin borrar lo existente.</span>
-        </div>
-      </button>
-
-      <button class="menu-action danger" id="menu-clear-db">
-        <div class="action-icon">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <polyline points="3 6 5 6 21 6"></polyline>
-            <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
-          </svg>
-        </div>
-        <div class="action-text">
-          <strong>Borrar base guardada</strong>
-          <span>Limpia la memoria local del teléfono para empezar desde cero.</span>
-        </div>
+      <button class="menu-item danger" id="opt-clear-db">
+        <strong>Borrar base guardada</strong>
+        <span>Limpia la memoria local de este teléfono.</span>
       </button>
     </div>
   </div>
 
-  <div class="toast" id="toast"></div>
-
   <script>
     const MANIFEST_URL = './bases.json';
     const FALLBACK_EXCEL = './visual.xlsx';
-    const STORAGE_KEY = 'consulta_precio_cache_v1';
-    const STORAGE_META_KEY = 'consulta_precio_meta_v1';
+    const STORAGE_KEY = 'consulta_precio_db_v3';
+    const STORAGE_META_KEY = 'consulta_precio_meta_v3';
+    const ADMIN_CFG_KEY = 'consulta_precio_gh_cfg_v3';
 
     let productMap = new Map();
     let html5QrCode = null;
     let isScanning = false;
-    let uploadMode = 'replace';
+    let localUploadMode = 'replace';
     let activePatchesCount = 0;
 
+    const welcomeScreen = document.getElementById('welcome-screen');
+    const queryScreen = document.getElementById('query-screen');
     const codeInput = document.getElementById('code-input');
     const btnClear = document.getElementById('btn-clear');
     const btnScan = document.getElementById('btn-scan');
@@ -887,34 +765,19 @@
     const statusMsg = document.getElementById('status-msg');
     const dbStatus = document.getElementById('db-status');
     const fileInput = document.getElementById('file-input');
-    const setupCard = document.getElementById('setup-card');
-    const setupFeedback = document.getElementById('setup-feedback');
-    const btnHeroDownload = document.getElementById('btn-hero-download');
-    const heroBtnText = document.getElementById('hero-btn-text');
-    const dbDrawer = document.getElementById('db-drawer');
-    const drawerDbCount = document.getElementById('drawer-db-count');
-    const toastEl = document.getElementById('toast');
+    const adminFileInput = document.getElementById('admin-file-input');
+    const baseSheet = document.getElementById('base-sheet');
+    const adminPanel = document.getElementById('admin-panel');
+    const adminLog = document.getElementById('admin-log');
 
-    function showToast(msg) {
-      toastEl.textContent = msg;
-      toastEl.style.display = 'block';
-      clearTimeout(toastEl._timer);
-      toastEl._timer = setTimeout(() => {
-        toastEl.style.display = 'none';
-      }, 3000);
-    }
-
-    function updateEmptyStateUI() {
-      const hasData = productMap.size > 0;
-      if (hasData) {
-        setupCard.classList.remove('visible');
-        dbStatus.className = 'db-status ok';
+    function updateScreenVisibility() {
+      if (productMap.size === 0) {
+        welcomeScreen.classList.remove('hidden');
+        queryScreen.classList.add('hidden');
       } else {
-        setupCard.classList.add('visible');
-        dbStatus.className = 'db-status warn';
-        dbStatus.textContent = 'Sin base descargada';
+        welcomeScreen.classList.add('hidden');
+        queryScreen.classList.remove('hidden');
       }
-      drawerDbCount.textContent = `${productMap.size.toLocaleString('es-CL')} artículos`;
     }
 
     function normalizeCode(raw) {
@@ -966,9 +829,13 @@
         const linea = cleanVal(row['LÍNEA'] ?? row['LINEA']);
         const marca = cleanVal(row['MARCA']);
         const temporada = cleanVal(row['TEMPORADA']);
-        const nuevo = row['$ NUEVO'] !== '' && row['$ NUEVO'] !== undefined ? row['$ NUEVO'] : (row['$ VIGENTE'] !== '' && row['$ VIGENTE'] !== undefined ? row['$ VIGENTE'] : '');
+        const nuevo = row['$ NUEVO'] !== '' && row['$ NUEVO'] !== undefined
+          ? row['$ NUEVO']
+          : (row['$ VIGENTE'] !== '' && row['$ VIGENTE'] !== undefined ? row['$ VIGENTE'] : '');
         const obs1 = cleanVal(row['OBS1']);
-        const obs2 = row['OBS2'] !== '' && row['OBS2'] !== undefined ? String(row['OBS2']).replace(/\.0$/, '').trim() : '';
+        const obs2 = row['OBS2'] !== '' && row['OBS2'] !== undefined
+          ? String(row['OBS2']).replace(/\.0$/, '').trim()
+          : '';
         const observaciones = cleanVal(row['OBSERVACIONES']);
         const foto = cleanVal(row['FOTO']);
         const block = cleanVal(row['BLOCK']);
@@ -998,30 +865,27 @@
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(Array.from(productMap.entries())));
         localStorage.setItem(STORAGE_META_KEY, metaText);
-      } catch (e) {
-        console.warn('No se pudo guardar en caché local:', e);
-      }
-      updateEmptyStateUI();
+      } catch (e) {}
+      updateScreenVisibility();
       if (codeInput.value.trim().length >= 6) {
         lookupProduct(codeInput.value);
       }
     }
 
-    // Descarga base desde GitHub (ya sea automática al abrir o al tocar el botón)
-    async function syncFromCloud(isManualTrigger = false) {
-      if (isManualTrigger) {
-        btnHeroDownload.disabled = true;
-        heroBtnText.textContent = 'Descargando base...';
-        setupFeedback.style.display = 'none';
-        dbStatus.textContent = 'Descargando base...';
+    async function syncFromCloud(showAlertOnFail = false) {
+      const btnWelcome = document.getElementById('btn-welcome-download');
+      if (btnWelcome) {
+        btnWelcome.disabled = true;
+        btnWelcome.textContent = 'Descargando base...';
       }
+      dbStatus.textContent = 'Descargando desde la nube...';
 
       try {
         let fileList = [];
         let patchesCount = 0;
         let basesCount = 0;
 
-        const manifestRes = await fetch(`${MANIFEST_URL}?t=${Date.now()}`, { cache: 'no-store' });
+        const manifestRes = await fetch(`${MANIFEST_URL}?t=${Date.now()}`);
         if (manifestRes.ok) {
           const manifest = await manifestRes.json();
           const bases = Array.isArray(manifest.bases) ? manifest.bases : [];
@@ -1038,7 +902,7 @@
         let loadedFiles = 0;
 
         for (const fileName of fileList) {
-          const res = await fetch(`./${encodeURI(fileName)}?t=${Date.now()}`, { cache: 'no-store' });
+          const res = await fetch(`./${encodeURIComponent(fileName)}?t=${Date.now()}`);
           if (res.ok) {
             const buffer = await res.arrayBuffer();
             mergeWorkbookIntoMap(buffer, freshMap);
@@ -1046,53 +910,45 @@
           }
         }
 
-        if (loadedFiles === 0 || freshMap.size === 0) {
-          throw new Error('No se encontró ningún archivo Excel disponible en el servidor.');
-        }
+        if (loadedFiles === 0) throw new Error('No se encontraron archivos publicados en el repositorio.');
 
         productMap = freshMap;
         activePatchesCount = patchesCount;
-
         const now = new Date().toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit' });
         const summary = patchesCount > 0
           ? `${basesCount} base(s) + ${patchesCount} parche(s) · ${now}`
           : `${basesCount} base(s) · ${now}`;
 
         saveCacheAndStatus(summary);
-        if (isManualTrigger) {
-          showToast(`Base descargada: ${productMap.size.toLocaleString('es-CL')} artículos`);
-        }
-        return true;
       } catch (err) {
-        updateEmptyStateUI();
-        if (isManualTrigger) {
-          setupFeedback.style.display = 'block';
-          setupFeedback.textContent = 'No se pudo descargar. Verifica tu conexión a internet o que visual.xlsx esté subido en GitHub.';
-          showToast('Error al descargar la base');
+        if (productMap.size > 0) {
+          dbStatus.textContent = `${productMap.size.toLocaleString('es-CL')} art. · Sin conexión`;
+        } else {
+          dbStatus.textContent = 'Sin base cargada';
         }
-        return false;
+        updateScreenVisibility();
+        if (showAlertOnFail) {
+          alert('No se pudo descargar la base desde la nube. Verifica tu conexión o si ya existe una planilla publicada.');
+        }
       } finally {
-        btnHeroDownload.disabled = false;
-        heroBtnText.textContent = 'Descargar base para consultar';
+        if (btnWelcome) {
+          btnWelcome.disabled = false;
+          btnWelcome.textContent = 'Descargar base para consultar';
+        }
       }
     }
 
-    async function initApp() {
+    function initApp() {
       const cached = localStorage.getItem(STORAGE_KEY);
       const cachedMeta = localStorage.getItem(STORAGE_META_KEY);
-
       if (cached) {
         try {
           productMap = new Map(JSON.parse(cached));
-          if (productMap.size > 0) {
-            dbStatus.textContent = cachedMeta || `${productMap.size.toLocaleString('es-CL')} art.`;
-          }
+          dbStatus.textContent = cachedMeta || `${productMap.size.toLocaleString('es-CL')} art.`;
         } catch (e) {}
       }
-
-      updateEmptyStateUI();
-      // Intenta sincronizar silenciosamente en segundo plano
-      await syncFromCloud(false);
+      updateScreenVisibility();
+      syncFromCloud(false);
     }
 
     function lookupProduct(rawInput) {
@@ -1103,19 +959,9 @@
         resultCard.style.display = 'none';
         statusMsg.className = 'message-box';
         statusMsg.style.display = 'block';
-        statusMsg.textContent = productMap.size === 0
-          ? 'Descarga la base de precios arriba para comenzar a consultar.'
-          : (cleanDigits.length === 0
-              ? 'Ingresa un código de 6 dígitos o toca el ícono de barras para escanear.'
-              : `Faltan ${6 - cleanDigits.length} dígitos...`);
-        return;
-      }
-
-      if (productMap.size === 0) {
-        resultCard.style.display = 'none';
-        statusMsg.className = 'message-box error';
-        statusMsg.style.display = 'block';
-        statusMsg.textContent = 'Aún no has descargado la base de precios. Toca "Descargar base para consultar".';
+        statusMsg.textContent = cleanDigits.length === 0
+          ? 'Ingresa un código de 6 dígitos o toca el ícono de barras para escanear.'
+          : `Faltan ${6 - cleanDigits.length} dígitos...`;
         return;
       }
 
@@ -1162,6 +1008,7 @@
       document.getElementById('res-block').textContent = item.block;
     }
 
+    // Escáner lineal (bloqueando QR)
     async function startScanner() {
       if (isScanning) {
         await stopScanner();
@@ -1226,9 +1073,144 @@
       btnScan.classList.remove('active');
     }
 
-    // Eventos búsqueda y cámara
-    codeInput.addEventListener('input', (e) => lookupProduct(e.target.value));
+    // --- Publicación directa a GitHub API (Modo Admin) ---
+    function loadAdminConfig() {
+      try {
+        const cfg = JSON.parse(localStorage.getItem(ADMIN_CFG_KEY) || '{}');
+        if (cfg.owner) document.getElementById('gh-owner').value = cfg.owner;
+        if (cfg.repo) document.getElementById('gh-repo').value = cfg.repo;
+        if (cfg.token) document.getElementById('gh-token').value = cfg.token;
+      } catch (e) {}
+    }
 
+    function arrayBufferToBase64(buffer) {
+      let binary = '';
+      const bytes = new Uint8Array(buffer);
+      const chunkSize = 0x8000;
+      for (let i = 0; i < bytes.length; i += chunkSize) {
+        binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunkSize));
+      }
+      return btoa(binary);
+    }
+
+    async function githubGetFile(owner, repo, path, token) {
+      const res = await fetch(`https://api.github.com/repos/${owner}/${repo}/contents/${encodeURIComponent(path)}`, {
+        headers: {
+          'Authorization': `token ${token}`,
+          'Accept': 'application/vnd.github.v3+json'
+        }
+      });
+      if (!res.ok) return null;
+      return await res.json();
+    }
+
+    async function githubPutFile(owner, repo, path, base64Content, message, token, sha = null) {
+      const body = { message, content: base64Content };
+      if (sha) body.sha = sha;
+
+      const res = await fetch(`https://api.github.com/repos/${owner}/${repo}/contents/${encodeURIComponent(path)}`, {
+        method: 'PUT',
+        headers: {
+          'Authorization': `token ${token}`,
+          'Accept': 'application/vnd.github.v3+json',
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(body)
+      });
+
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}));
+        throw new Error(errData.message || `Error HTTP ${res.status}`);
+      }
+      return await res.json();
+    }
+
+    adminFileInput.addEventListener('change', async (e) => {
+      const files = Array.from(e.target.files || []);
+      if (files.length === 0) return;
+
+      const owner = document.getElementById('gh-owner').value.trim();
+      const repo = document.getElementById('gh-repo').value.trim();
+      const token = document.getElementById('gh-token').value.trim();
+      const pubType = document.getElementById('gh-publish-type').value;
+
+      if (!owner || !repo || !token) {
+        adminLog.textContent = 'Completa Usuario, Repositorio y Token antes de subir.';
+        adminFileInput.value = '';
+        return;
+      }
+
+      localStorage.setItem(ADMIN_CFG_KEY, JSON.stringify({ owner, repo, token }));
+      const btnSelect = document.getElementById('btn-admin-select-files');
+      btnSelect.disabled = true;
+
+      try {
+        const uploadedNames = [];
+
+        for (let i = 0; i < files.length; i++) {
+          const file = files[i];
+          const safeName = file.name.replace(/\s+/g, '_');
+          adminLog.textContent = `Subiendo ${safeName} (${i + 1}/${files.length})...`;
+
+          const buffer = await file.arrayBuffer();
+          const b64 = arrayBufferToBase64(buffer);
+          const existing = await githubGetFile(owner, repo, safeName, token);
+
+          await githubPutFile(
+            owner,
+            repo,
+            safeName,
+            b64,
+            `Actualiza planilla ${safeName}`,
+            token,
+            existing ? existing.sha : null
+          );
+          uploadedNames.push(safeName);
+        }
+
+        adminLog.textContent = 'Actualizando índice bases.json...';
+        const manifestFile = await githubGetFile(owner, repo, 'bases.json', token);
+        let currentManifest = { bases: [], parches: [] };
+
+        if (manifestFile && manifestFile.content) {
+          try {
+            currentManifest = JSON.parse(atob(manifestFile.content.replace(/\n/g, '')));
+          } catch (err) {}
+        }
+
+        if (pubType === 'bases') {
+          currentManifest.bases = uploadedNames;
+          currentManifest.parches = [];
+        } else {
+          const prevPatches = Array.isArray(currentManifest.parches) ? currentManifest.parches : [];
+          const mergedPatches = [...prevPatches.filter(n => !uploadedNames.includes(n)), ...uploadedNames];
+          currentManifest.parches = mergedPatches;
+        }
+
+        const manifestJsonStr = JSON.stringify(currentManifest, null, 2);
+        const manifestB64 = btoa(unescape(encodeURIComponent(manifestJsonStr)));
+
+        await githubPutFile(
+          owner,
+          repo,
+          'bases.json',
+          manifestB64,
+          `Actualiza bases.json (${pubType})`,
+          token,
+          manifestFile ? manifestFile.sha : null
+        );
+
+        adminLog.textContent = '¡Publicado con éxito! En ~30 segundos estará disponible para todos los usuarios.';
+      } catch (err) {
+        adminLog.textContent = `Error al publicar: ${err.message}`;
+      } finally {
+        btnSelect.disabled = false;
+        adminFileInput.value = '';
+      }
+    });
+
+    // Eventos UI
+    codeInput.addEventListener('input', (e) => lookupProduct(e.target.value));
     btnClear.addEventListener('click', () => {
       codeInput.value = '';
       lookupProduct('');
@@ -1237,67 +1219,70 @@
 
     btnScan.addEventListener('click', startScanner);
     btnCloseCam.addEventListener('click', stopScanner);
-
     document.addEventListener('visibilitychange', () => {
       if (document.hidden && isScanning) stopScanner();
     });
 
-    // Eventos tarjeta inicial (primer uso)
-    btnHeroDownload.addEventListener('click', () => syncFromCloud(true));
-    document.getElementById('btn-hero-local').addEventListener('click', () => {
-      uploadMode = 'replace';
+    document.getElementById('btn-welcome-download').addEventListener('click', () => syncFromCloud(true));
+    document.getElementById('btn-welcome-local').addEventListener('click', () => {
+      localUploadMode = 'replace';
       fileInput.click();
     });
 
-    // Eventos menú lateral/inferior de Base
     document.getElementById('btn-open-menu').addEventListener('click', () => {
-      updateEmptyStateUI();
-      dbDrawer.classList.add('open');
+      loadAdminConfig();
+      baseSheet.classList.add('open');
     });
 
-    document.getElementById('btn-close-drawer').addEventListener('click', () => {
-      dbDrawer.classList.remove('open');
+    document.getElementById('btn-close-sheet').addEventListener('click', () => {
+      baseSheet.classList.remove('open');
     });
 
-    dbDrawer.addEventListener('click', (e) => {
-      if (e.target === dbDrawer) dbDrawer.classList.remove('open');
+    document.getElementById('opt-cloud-sync').addEventListener('click', () => {
+      baseSheet.classList.remove('open');
+      syncFromCloud(true);
     });
 
-    document.getElementById('menu-sync-github').addEventListener('click', async () => {
-      dbDrawer.classList.remove('open');
-      await syncFromCloud(true);
-    });
-
-    document.getElementById('menu-upload-replace').addEventListener('click', () => {
-      uploadMode = 'replace';
-      dbDrawer.classList.remove('open');
+    document.getElementById('opt-local-replace').addEventListener('click', () => {
+      localUploadMode = 'replace';
+      baseSheet.classList.remove('open');
       fileInput.click();
     });
 
-    document.getElementById('menu-upload-patch').addEventListener('click', () => {
-      uploadMode = 'patch';
-      dbDrawer.classList.remove('open');
+    document.getElementById('opt-local-patch').addEventListener('click', () => {
+      localUploadMode = 'patch';
+      baseSheet.classList.remove('open');
       fileInput.click();
     });
 
-    document.getElementById('menu-clear-db').addEventListener('click', () => {
+    document.getElementById('opt-toggle-admin').addEventListener('click', () => {
+      adminPanel.classList.toggle('open');
+    });
+
+    document.getElementById('btn-admin-select-files').addEventListener('click', () => {
+      adminFileInput.click();
+    });
+
+    document.getElementById('btn-admin-logout').addEventListener('click', () => {
+      localStorage.removeItem(ADMIN_CFG_KEY);
+      document.getElementById('gh-token').value = '';
+      adminLog.textContent = 'Credenciales eliminadas de este teléfono.';
+    });
+
+    document.getElementById('opt-clear-db').addEventListener('click', () => {
       productMap.clear();
-      activePatchesCount = 0;
       localStorage.removeItem(STORAGE_KEY);
       localStorage.removeItem(STORAGE_META_KEY);
-      resultCard.style.display = 'none';
-      updateEmptyStateUI();
-      lookupProduct(codeInput.value);
-      dbDrawer.classList.remove('open');
-      showToast('Base local borrada');
+      dbStatus.textContent = 'Sin base cargada';
+      baseSheet.classList.remove('open');
+      updateScreenVisibility();
     });
 
     fileInput.addEventListener('change', async (e) => {
       const files = Array.from(e.target.files || []);
       if (files.length === 0) return;
 
-      const workingMap = uploadMode === 'replace' ? new Map() : new Map(productMap);
-
+      const workingMap = localUploadMode === 'replace' ? new Map() : new Map(productMap);
       for (const file of files) {
         const buffer = await file.arrayBuffer();
         mergeWorkbookIntoMap(buffer, workingMap);
@@ -1306,16 +1291,13 @@
       productMap = workingMap;
       const now = new Date().toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit' });
 
-      if (uploadMode === 'replace') {
+      if (localUploadMode === 'replace') {
         activePatchesCount = 0;
         saveCacheAndStatus(`${files.length} base(s) local · ${now}`);
-        showToast(`Base cargada: ${productMap.size.toLocaleString('es-CL')} artículos`);
       } else {
         activePatchesCount += files.length;
         saveCacheAndStatus(`Base + ${activePatchesCount} parche(s) · ${now}`);
-        showToast(`Cambios aplicados (${productMap.size.toLocaleString('es-CL')} art. totales)`);
       }
-
       fileInput.value = '';
     });
 

@@ -279,7 +279,6 @@
       height: 185px !important;
     }
 
-    /* Guía visual láser para apuntar rápido */
     .scan-guide {
       position: absolute;
       inset: 0;
@@ -359,6 +358,7 @@
       justify-content: space-between;
       align-items: center;
       border-bottom: 1px solid var(--border);
+      gap: 10px;
     }
 
     .price-banner.baja { background: var(--green-bg); }
@@ -381,6 +381,13 @@
       color: var(--text);
       line-height: 1.15;
       margin-top: 2px;
+      word-break: break-word;
+    }
+
+    .price-value.small-diag {
+      font-size: 13px;
+      font-weight: 500;
+      color: #fca5a5;
     }
 
     .price-banner.baja .price-value { color: var(--green); }
@@ -394,6 +401,7 @@
       text-transform: uppercase;
       letter-spacing: 0.4px;
       text-align: right;
+      flex-shrink: 0;
     }
 
     .status-pill.baja {
@@ -798,8 +806,8 @@
   <script>
     const MANIFEST_URL = './bases.json';
     const FALLBACK_EXCEL = './visual.xlsx';
-    const STORAGE_KEY = 'consulta_precio_db_v3';
-    const STORAGE_META_KEY = 'consulta_precio_meta_v3';
+    const STORAGE_KEY = 'consulta_precio_db_v5';
+    const STORAGE_META_KEY = 'consulta_precio_meta_v5';
     const ADMIN_CFG_KEY = 'consulta_precio_gh_cfg_v3';
 
     let productMap = new Map();
@@ -857,14 +865,37 @@
       return String(val).trim();
     }
 
-    // Busca el valor de columna tolerando espacios extra o diferencias de mayúsculas
+    // Busca el valor de columna tolerando espacios, saltos de línea y variantes
     function getColValue(row, possibleNames) {
       const keys = Object.keys(row);
       for (const target of possibleNames) {
-        const cleanTarget = target.toLowerCase().replace(/\s+/g, '');
-        const foundKey = keys.find(k => k.toLowerCase().replace(/\s+/g, '') === cleanTarget);
+        const cleanTarget = target.toLowerCase().replace(/[\s\r\n]+/g, '');
+        const foundKey = keys.find(k => k.toLowerCase().replace(/[\s\r\n]+/g, '') === cleanTarget);
         if (foundKey !== undefined && row[foundKey] !== '' && row[foundKey] !== null && row[foundKey] !== undefined) {
           return row[foundKey];
+        }
+      }
+      return '';
+    }
+
+    // Detector inteligente de precio para cualquier planilla
+    function extractPriceValue(row) {
+      const direct = getColValue(row, [
+        '$ NUEVO', '$NUEVO', 'PRECIO NUEVO', 'PRECIONUEVO', 'P. NUEVO', 'PNUEVO',
+        '$ VIGENTE', '$VIGENTE', 'PRECIO VIGENTE', 'PRECIOVIGENTE', 'P. VIGENTE',
+        '$ ACTUAL', '$ACTUAL', 'PRECIO ACTUAL', 'PRECIO', 'PRECIO FINAL',
+        '$ OFERTA', '$OFERTA', 'PRECIO OFERTA', 'VALOR', 'PVP'
+      ]);
+      if (direct !== '') return direct;
+
+      const keys = Object.keys(row);
+      for (const k of keys) {
+        const upper = k.toUpperCase().replace(/[\s\r\n]+/g, '');
+        if ((upper.includes('$') || upper.includes('PRECIO')) && !upper.includes('BASE') && !upper.includes('DCTO') && !upper.includes('DESCUENTO')) {
+          const val = row[k];
+          if (val !== '' && val !== null && val !== undefined) {
+            return val;
+          }
         }
       }
       return '';
@@ -876,7 +907,7 @@
       const rows = XLSX.utils.sheet_to_json(workbook.Sheets[sheetName], { defval: '' });
 
       rows.forEach(row => {
-        const rawArt = getColValue(row, ['ARTÍCULO', 'ARTICULO', 'SKU', 'CODIGO', 'CÓDIGO']);
+        const rawArt = getColValue(row, ['ARTÍCULO', 'ARTICULO', 'SKU', 'CODIGO', 'CÓDIGO', 'COD']);
         const key = normalizeCode(rawArt);
         if (!key) return;
 
@@ -893,7 +924,8 @@
           observaciones: '-',
           foto: '',
           block: '-',
-          zona: '-'
+          zona: '-',
+          _rawKeys: ''
         };
 
         const nombre = cleanVal(getColValue(row, ['NOMBRE', 'DESCRIPCION', 'DESCRIPCIÓN', 'PRODUCTO']));
@@ -901,12 +933,7 @@
         const linea = cleanVal(getColValue(row, ['LÍNEA', 'LINEA']));
         const marca = cleanVal(getColValue(row, ['MARCA']));
         const temporada = cleanVal(getColValue(row, ['TEMPORADA']));
-
-        const nuevo = getColValue(row, [
-          '$ NUEVO', '$NUEVO', 'PRECIO NUEVO', 'PRECIONUEVO',
-          '$ VIGENTE', '$VIGENTE', 'PRECIO VIGENTE', 'PRECIO',
-          '$ OFERTA', '$OFERTA', 'VALOR'
-        ]);
+        const nuevo = extractPriceValue(row);
 
         const obs1 = cleanVal(getColValue(row, ['OBS1']));
         const rawObs2 = getColValue(row, ['OBS2']);
@@ -929,7 +956,8 @@
           observaciones: observaciones || existing.observaciones,
           foto: foto || existing.foto,
           block: block || existing.block,
-          zona: zona || existing.zona
+          zona: zona || existing.zona,
+          _rawKeys: Object.keys(row).join(', ')
         });
       });
     }
@@ -1065,7 +1093,16 @@
       pill.className = `status-pill ${stateClass}`;
       pill.textContent = item.observaciones;
 
-      document.getElementById('res-precio-nuevo').textContent = formatMoney(item.nuevo);
+      const priceEl = document.getElementById('res-precio-nuevo');
+      const priceText = formatMoney(item.nuevo);
+      if (priceText === '-' && item._rawKeys) {
+        priceEl.className = 'price-value small-diag';
+        priceEl.textContent = `Sin precio (Cols: ${item._rawKeys})`;
+      } else {
+        priceEl.className = 'price-value';
+        priceEl.textContent = priceText;
+      }
+
       document.getElementById('res-nombre').textContent = item.nombre;
       document.getElementById('res-articulo').textContent = item.articulo;
       document.getElementById('res-temporada').textContent = item.temporada;
@@ -1106,7 +1143,6 @@
       scannerWrapper.style.display = 'block';
       btnScan.classList.add('active');
 
-      // 1. Intentar API nativa BarcodeDetector (acelerada por hardware en Android Chrome, igual que AppSheet)
       if ('BarcodeDetector' in window) {
         try {
           const supported = await BarcodeDetector.getSupportedFormats();
@@ -1150,12 +1186,9 @@
             scanLoopId = requestAnimationFrame(detectFrame);
             return;
           }
-        } catch (err) {
-          // Si falla el acceso nativo, cae automáticamente al motor de respaldo
-        }
+        } catch (err) {}
       }
 
-      // 2. Respaldo optimizado html5-qrcode (25 FPS y enfoque continuo)
       nativeVideo.style.display = 'none';
       scanGuide.style.display = 'none';
       readerDiv.style.display = 'block';

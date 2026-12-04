@@ -42,7 +42,6 @@
       flex-direction: column;
     }
 
-    /* Banner aviso nueva versión de app */
     .update-banner {
       display: none;
       background: var(--accent);
@@ -183,6 +182,24 @@
       color: var(--muted);
       line-height: 1.45;
       max-width: 320px;
+    }
+
+    .welcome-error {
+      display: none;
+      width: 100%;
+      max-width: 340px;
+      background: rgba(239, 68, 68, 0.14);
+      border: 1px solid rgba(239, 68, 68, 0.45);
+      color: #fca5a5;
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 12px;
+      line-height: 1.4;
+      text-align: left;
+    }
+
+    .welcome-error.show {
+      display: block;
     }
 
     .primary-btn {
@@ -534,8 +551,9 @@
       z-index: 80;
       box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5);
       display: none;
-      max-width: 90%;
+      max-width: 92%;
       text-align: center;
+      line-height: 1.35;
     }
 
     /* Panel inferior (Bottom Sheet) */
@@ -691,6 +709,7 @@
       </div>
       <h2>Base de precios sin descargar</h2>
       <p>Descarga la última lista publicada para consultar precios por código o escáner sin conexión.</p>
+      <div class="welcome-error" id="welcome-error"></div>
       <button class="primary-btn" id="btn-welcome-download">
         Descargar base para consultar
       </button>
@@ -895,9 +914,9 @@
   <script>
     const MANIFEST_URL = './bases.json';
     const FALLBACK_EXCEL = './visual.xlsx';
-    const STORAGE_KEY = 'consulta_precio_db_v7';
-    const STORAGE_META_KEY = 'consulta_precio_meta_v7';
-    const STORAGE_SIG_KEY = 'consulta_precio_sig_v7';
+    const STORAGE_KEY = 'consulta_precio_db_v8';
+    const STORAGE_META_KEY = 'consulta_precio_meta_v8';
+    const STORAGE_SIG_KEY = 'consulta_precio_sig_v8';
     const ADMIN_CFG_KEY = 'consulta_precio_gh_cfg_v3';
 
     let productMap = new Map();
@@ -911,6 +930,7 @@
     let waitingWorker = null;
 
     const welcomeScreen = document.getElementById('welcome-screen');
+    const welcomeError = document.getElementById('welcome-error');
     const queryScreen = document.getElementById('query-screen');
     const codeInput = document.getElementById('code-input');
     const btnClear = document.getElementById('btn-clear');
@@ -933,11 +953,11 @@
     const toastEl = document.getElementById('toast');
     const updateBanner = document.getElementById('update-banner');
 
-    function showToast(msg) {
+    function showToast(msg, duration = 3500) {
       toastEl.textContent = msg;
       toastEl.style.display = 'block';
       clearTimeout(toastEl._t);
-      toastEl._t = setTimeout(() => { toastEl.style.display = 'none'; }, 3000);
+      toastEl._t = setTimeout(() => { toastEl.style.display = 'none'; }, duration);
     }
 
     function updateScreenVisibility() {
@@ -947,6 +967,7 @@
       } else {
         welcomeScreen.classList.add('hidden');
         queryScreen.classList.remove('hidden');
+        welcomeError.classList.remove('show');
       }
     }
 
@@ -1086,44 +1107,81 @@
         btnWelcome.disabled = true;
         btnWelcome.textContent = 'Descargando base...';
       }
+      welcomeError.classList.remove('show');
       btnQuickSync.classList.add('spinning');
       if (isManual) dbStatus.textContent = 'Buscando actualizaciones...';
 
       try {
+        if (!navigator.onLine) {
+          throw new Error('OFFLINE: Tu dispositivo no tiene conexión a internet.');
+        }
+
         let fileList = [];
         let patchesCount = 0;
         let basesCount = 0;
         let manifestRawText = '';
 
-        const manifestRes = await fetch(`${MANIFEST_URL}?t=${Date.now()}`, { cache: 'no-store' });
+        let manifestRes;
+        try {
+          manifestRes = await fetch(`${MANIFEST_URL}?t=${Date.now()}`, { cache: 'no-store' });
+        } catch (netErr) {
+          throw new Error('NETWORK: No se pudo conectar con GitHub. Revisa tu señal o VPN.');
+        }
+
         if (manifestRes.ok) {
           manifestRawText = await manifestRes.text();
-          const manifest = JSON.parse(manifestRawText);
+          let manifest;
+          try {
+            manifest = JSON.parse(manifestRawText);
+          } catch (jsonErr) {
+            throw new Error('FORMAT: El archivo bases.json tiene un error de formato JSON.');
+          }
           const bases = Array.isArray(manifest.bases) ? manifest.bases : [];
           const parches = Array.isArray(manifest.parches) ? manifest.parches : [];
           basesCount = bases.length;
           patchesCount = parches.length;
           fileList = [...bases, ...parches];
-        } else {
+
+          if (fileList.length === 0) {
+            throw new Error('EMPTY: bases.json no tiene planillas listadas. Publica un Excel desde Base → Publicar en la nube.');
+          }
+        } else if (manifestRes.status === 404) {
           fileList = [FALLBACK_EXCEL];
           basesCount = 1;
+        } else {
+          throw new Error(`HTTP ${manifestRes.status}: Error al leer bases.json desde el servidor.`);
         }
 
         const freshMap = new Map();
         let loadedFiles = 0;
+        let missingFiles = [];
         let totalBytes = 0;
 
         for (const fileName of fileList) {
-          const res = await fetch(`./${encodeURIComponent(fileName)}?t=${Date.now()}`, { cache: 'no-store' });
+          let res;
+          try {
+            res = await fetch(`./${encodeURIComponent(fileName)}?t=${Date.now()}`, { cache: 'no-store' });
+          } catch (e) {
+            throw new Error(`NETWORK: Se cortó la conexión descargando "${fileName}".`);
+          }
+
           if (res.ok) {
             const buffer = await res.arrayBuffer();
             totalBytes += buffer.byteLength;
             mergeWorkbookIntoMap(buffer, freshMap);
             loadedFiles++;
+          } else {
+            missingFiles.push(`${fileName} (Error ${res.status})`);
           }
         }
 
-        if (loadedFiles === 0) throw new Error('Sin archivos publicados');
+        if (loadedFiles === 0) {
+          throw new Error(`NOT_FOUND: No se encontró en GitHub: ${missingFiles.join(', ')}. Ve a Base → Publicar en la nube (Admin) para subir tus planillas.`);
+        }
+
+        if (freshMap.size === 0) {
+          throw new Error('PARSE: Se descargó el archivo, pero no tiene filas válidas con columna ARTÍCULO.');
+        }
 
         const newSignature = `${manifestRawText}|${totalBytes}|${freshMap.size}`;
         const oldSignature = localStorage.getItem(STORAGE_SIG_KEY) || '';
@@ -1139,20 +1197,30 @@
 
         saveCacheAndStatus(summary, newSignature);
 
-        if (isManual) {
+        if (missingFiles.length > 0) {
+          showToast(`Cargado con aviso. Faltó: ${missingFiles.join(', ')}`, 5000);
+        } else if (isManual) {
           showToast(`Base al día: ${productMap.size.toLocaleString('es-CL')} artículos`);
         } else if (oldSignature && oldSignature !== newSignature) {
           showToast(`Precios actualizados (${productMap.size.toLocaleString('es-CL')} art.)`);
         }
       } catch (err) {
+        const cleanMsg = String(err.message || 'Error desconocido al descargar');
+        const isOffline = cleanMsg.startsWith('OFFLINE:') || cleanMsg.startsWith('NETWORK:');
+        const displayMsg = cleanMsg.replace(/^(OFFLINE|NETWORK|FORMAT|EMPTY|NOT_FOUND|PARSE):\s*/, '');
+
         if (productMap.size > 0) {
-          dbStatus.textContent = `${productMap.size.toLocaleString('es-CL')} art. · Sin conexión`;
+          dbStatus.textContent = isOffline
+            ? `${productMap.size.toLocaleString('es-CL')} art. · Sin conexión`
+            : `${productMap.size.toLocaleString('es-CL')} art. · Error al sincronizar`;
         } else {
-          dbStatus.textContent = 'Sin base cargada';
+          dbStatus.textContent = isOffline ? 'Sin conexión a internet' : 'Falta publicar base en GitHub';
+          welcomeError.textContent = displayMsg;
+          welcomeError.classList.add('show');
         }
         updateScreenVisibility();
         if (isManual) {
-          showToast('Sin conexión para actualizar');
+          showToast(displayMsg, 4800);
         }
       } finally {
         btnQuickSync.classList.remove('spinning');
@@ -1257,7 +1325,6 @@
           currentZoom = clamped;
           btnZoomToggle.textContent = `Zoom ${clamped.toFixed(1)}x`;
         } else {
-          // Respaldo zoom CSS si el sensor no expone zoom nativo
           nativeVideo.style.transform = `scale(${desiredZoom})`;
           btnZoomToggle.textContent = `Zoom ${desiredZoom.toFixed(1)}x`;
         }
@@ -1321,7 +1388,6 @@
             await nativeVideo.play();
             isScanning = true;
 
-            // Canvas oculto para recortar SOLO la franja central y acelerar la lectura
             const cropCanvas = document.createElement('canvas');
             const cropCtx = cropCanvas.getContext('2d', { willReadFrequently: true });
 
@@ -1357,7 +1423,6 @@
         } catch (err) {}
       }
 
-      // Respaldo html5-qrcode
       nativeVideo.style.display = 'none';
       scanGuide.style.display = 'none';
       readerDiv.style.display = 'block';
@@ -1663,7 +1728,6 @@
       fileInput.value = '';
     });
 
-    // Registro Service Worker sin caché HTTP y detección instantánea de actualización
     updateBanner.addEventListener('click', () => {
       if (waitingWorker) {
         waitingWorker.postMessage({ type: 'SKIP_WAITING' });

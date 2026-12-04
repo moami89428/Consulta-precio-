@@ -1,4 +1,4 @@
-const CACHE_NAME = 'consulta-precio-v5';
+const CACHE_NAME = 'consulta-precio-v6';
 const ASSETS = [
   './',
   './index.html',

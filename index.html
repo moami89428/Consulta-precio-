@@ -10,6 +10,10 @@
   <link rel="icon" type="image/svg+xml" href="icon.svg">
   <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
   <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
   <style>
     :root {
       --bg: #121212;
@@ -19,11 +23,13 @@
       --text: #f3f4f6;
       --muted: #9ca3af;
       --accent: #3b82f6;
+      --accent-bg: rgba(59, 130, 246, 0.16);
       --green: #10b981;
       --green-bg: rgba(16, 185, 129, 0.15);
       --amber: #f59e0b;
       --amber-bg: rgba(245, 158, 11, 0.16);
       --red: #ef4444;
+      --red-bg: rgba(239, 68, 68, 0.16);
     }
 
     * {
@@ -42,6 +48,7 @@
       flex-direction: column;
     }
 
+    /* Banner aviso nueva versión de app */
     .update-banner {
       display: none;
       background: var(--accent);
@@ -54,11 +61,7 @@
       gap: 10px;
       cursor: pointer;
     }
-
-    .update-banner.show {
-      display: flex;
-    }
-
+    .update-banner.show { display: flex; }
     .update-banner span {
       background: rgba(255, 255, 255, 0.2);
       padding: 4px 10px;
@@ -70,32 +73,34 @@
     header {
       background-color: var(--surface);
       border-bottom: 1px solid var(--border);
-      padding: 12px 16px;
+      padding: 10px 14px;
       display: flex;
       align-items: center;
       justify-content: space-between;
       position: sticky;
       top: 0;
-      z-index: 20;
+      z-index: 30;
     }
 
     .brand {
       display: flex;
       flex-direction: column;
       padding-right: 8px;
+      min-width: 0;
     }
-
     .brand h1 {
-      font-size: 17px;
+      font-size: 16px;
       font-weight: 600;
       letter-spacing: 0.2px;
     }
-
     .db-status {
       font-size: 11px;
       color: var(--muted);
       margin-top: 2px;
       line-height: 1.3;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .header-actions {
@@ -117,20 +122,16 @@
       justify-content: center;
       cursor: pointer;
     }
-
     .icon-btn:active { background: #333; }
     .icon-btn.spinning svg { animation: spin 0.9s linear infinite; }
-
-    @keyframes spin {
-      100% { transform: rotate(360deg); }
-    }
+    @keyframes spin { 100% { transform: rotate(360deg); } }
 
     .base-menu-btn {
       background: var(--surface-2);
       border: 1px solid var(--border);
       color: var(--text);
       height: 36px;
-      padding: 0 12px;
+      padding: 0 11px;
       border-radius: 8px;
       font-size: 13px;
       font-weight: 600;
@@ -139,12 +140,55 @@
       gap: 6px;
       cursor: pointer;
     }
-
     .base-menu-btn:active { background: #333; }
 
+    /* Barra de pestañas de navegación */
+    .nav-tabs {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      position: sticky;
+      top: 57px;
+      z-index: 25;
+      max-width: 100%;
+    }
+    .nav-tab {
+      background: transparent;
+      border: none;
+      border-bottom: 2.5px solid transparent;
+      color: var(--muted);
+      padding: 10px 4px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      position: relative;
+      transition: color 0.15s, border-color 0.15s;
+    }
+    .nav-tab.active {
+      color: var(--accent);
+      border-bottom-color: var(--accent);
+      background: rgba(59, 130, 246, 0.06);
+    }
+    .tab-badge {
+      background: var(--accent);
+      color: #fff;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 1px 5px;
+      border-radius: 10px;
+      margin-left: 3px;
+      display: none;
+    }
+    .tab-badge.show { display: inline-block; }
+
     main {
-      padding: 14px 16px 32px;
-      max-width: 540px;
+      padding: 14px 14px 40px;
+      max-width: 560px;
       width: 100%;
       margin: 0 auto;
       flex: 1;
@@ -163,20 +207,17 @@
       gap: 12px;
       margin-top: 12px;
     }
-
     .welcome-icon {
       width: 52px;
       height: 52px;
       border-radius: 14px;
-      background: rgba(59, 130, 246, 0.15);
+      background: var(--accent-bg);
       color: var(--accent);
       display: flex;
       align-items: center;
       justify-content: center;
     }
-
     .welcome-card h2 { font-size: 17px; font-weight: 600; }
-
     .welcome-card p {
       font-size: 13px;
       color: var(--muted);
@@ -184,30 +225,12 @@
       max-width: 320px;
     }
 
-    .welcome-error {
-      display: none;
-      width: 100%;
-      max-width: 340px;
-      background: rgba(239, 68, 68, 0.14);
-      border: 1px solid rgba(239, 68, 68, 0.45);
-      color: #fca5a5;
-      border-radius: 10px;
-      padding: 10px 12px;
-      font-size: 12px;
-      line-height: 1.4;
-      text-align: left;
-    }
-
-    .welcome-error.show {
-      display: block;
-    }
-
     .primary-btn {
       background: var(--accent);
       color: #fff;
       border: none;
       border-radius: 10px;
-      padding: 13px 18px;
+      padding: 12px 16px;
       font-size: 14px;
       font-weight: 600;
       width: 100%;
@@ -218,7 +241,6 @@
       justify-content: center;
       gap: 8px;
     }
-
     .primary-btn:disabled { opacity: 0.6; }
 
     .secondary-link {
@@ -251,25 +273,26 @@
       padding: 4px 6px 4px 14px;
       transition: border-color 0.15s;
     }
-
     .search-box:focus-within { border-color: var(--accent); }
-
     .search-box input {
       flex: 1;
       background: transparent;
       border: none;
       color: var(--text);
-      font-size: 20px;
+      font-size: 19px;
       font-weight: 500;
-      letter-spacing: 1px;
+      letter-spacing: 0.8px;
       outline: none;
       padding: 10px 0;
       width: 100%;
     }
-
+    .search-box input.text-search {
+      font-size: 16px;
+      letter-spacing: 0;
+    }
     .search-box input::placeholder {
-      color: #555;
-      font-size: 15px;
+      color: #666;
+      font-size: 14px;
       letter-spacing: 0;
     }
 
@@ -296,7 +319,6 @@
       margin-left: 4px;
       flex-shrink: 0;
     }
-
     .scan-trigger.active {
       background: var(--accent);
       border-color: var(--accent);
@@ -313,7 +335,6 @@
       overflow: hidden;
       position: relative;
     }
-
     .viewport-box {
       position: relative;
       width: 100%;
@@ -321,26 +342,22 @@
       overflow: hidden;
       background: #000;
     }
-
     #native-video {
       width: 100%;
       height: 100%;
       object-fit: cover;
       display: none;
     }
-
     #reader {
       width: 100%;
       height: 175px;
       overflow: hidden;
       display: none;
     }
-
     #reader video {
       object-fit: cover !important;
       height: 175px !important;
     }
-
     .scan-guide {
       position: absolute;
       inset: 0;
@@ -349,7 +366,6 @@
       align-items: center;
       justify-content: center;
     }
-
     .scan-guide-frame {
       width: 86%;
       height: 74px;
@@ -358,7 +374,6 @@
       box-shadow: 0 0 0 999px rgba(0, 0, 0, 0.48);
       position: relative;
     }
-
     .scan-guide-line {
       position: absolute;
       left: 8px;
@@ -367,7 +382,6 @@
       height: 2px;
       background: rgba(239, 68, 68, 0.9);
     }
-
     .scanner-hint {
       background: rgba(18, 18, 18, 0.95);
       color: var(--muted);
@@ -377,7 +391,6 @@
       justify-content: space-between;
       align-items: center;
     }
-
     .zoom-badge {
       background: #262626;
       color: #d1d5db;
@@ -388,7 +401,6 @@
       font-weight: 600;
       cursor: pointer;
     }
-
     .close-cam-btn {
       background: #333;
       color: #fff;
@@ -400,8 +412,8 @@
     }
 
     .message-box {
-      margin-top: 20px;
-      padding: 20px;
+      margin-top: 16px;
+      padding: 18px;
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 12px;
@@ -409,7 +421,6 @@
       color: var(--muted);
       font-size: 14px;
     }
-
     .message-box.error {
       border-color: rgba(239, 68, 68, 0.4);
       color: #fca5a5;
@@ -417,14 +428,13 @@
 
     /* Ficha de resultado */
     .result-card {
-      margin-top: 16px;
+      margin-top: 14px;
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 12px;
       overflow: hidden;
       display: none;
     }
-
     .price-banner {
       padding: 14px 16px;
       display: flex;
@@ -433,13 +443,11 @@
       border-bottom: 1px solid var(--border);
       gap: 10px;
     }
-
     .price-banner.baja { background: var(--green-bg); }
     .price-banner.sube { background: var(--amber-bg); }
     .price-banner.mantiene { background: var(--surface-2); }
 
     .price-main { display: flex; flex-direction: column; }
-
     .price-tag-label {
       font-size: 11px;
       text-transform: uppercase;
@@ -447,7 +455,6 @@
       color: var(--muted);
       font-weight: 600;
     }
-
     .price-value {
       font-size: 30px;
       font-weight: 700;
@@ -456,13 +463,11 @@
       margin-top: 2px;
       word-break: break-word;
     }
-
     .price-value.small-diag {
       font-size: 13px;
       font-weight: 500;
       color: #fca5a5;
     }
-
     .price-banner.baja .price-value { color: var(--green); }
     .price-banner.sube .price-value { color: var(--amber); }
 
@@ -476,46 +481,76 @@
       text-align: right;
       flex-shrink: 0;
     }
-
     .status-pill.baja {
       background: rgba(16, 185, 129, 0.22);
       color: #6ee7b7;
       border: 1px solid rgba(16, 185, 129, 0.4);
     }
-
     .status-pill.sube {
       background: rgba(245, 158, 11, 0.22);
       color: #fcd34d;
       border: 1px solid rgba(245, 158, 11, 0.4);
     }
-
     .status-pill.mantiene {
       background: rgba(156, 163, 175, 0.16);
       color: #d1d5db;
       border: 1px solid rgba(156, 163, 175, 0.3);
     }
 
-    .field-list { display: flex; flex-direction: column; }
+    .card-action-bar {
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(59, 130, 246, 0.08);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .scanned-code-info {
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .scanned-code-info strong {
+      color: var(--text);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 13px;
+    }
+    .add-label-btn {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .add-label-btn:active { opacity: 0.85; }
+    .add-label-btn.added {
+      background: var(--green);
+    }
 
+    .field-list { display: flex; flex-direction: column; }
     .field-row {
-      padding: 11px 16px;
+      padding: 10px 16px;
       border-bottom: 1px solid var(--border);
       display: flex;
       flex-direction: column;
       gap: 3px;
     }
-
     .field-row:last-child { border-bottom: none; }
-
     .field-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
       border-bottom: 1px solid var(--border);
     }
-
     .field-grid .field-row { border-bottom: none; }
     .field-grid .field-row:first-child { border-right: 1px solid var(--border); }
-
     .field-label {
       font-size: 11px;
       font-weight: 600;
@@ -523,17 +558,496 @@
       color: var(--muted);
       text-transform: uppercase;
     }
-
     .field-val {
-      font-size: 16px;
+      font-size: 15px;
       font-weight: 500;
       color: var(--text);
       word-break: break-word;
     }
-
-    .field-val.highlight { font-size: 17px; font-weight: 600; }
+    .field-val.highlight { font-size: 16px; font-weight: 600; }
     .text-green { color: #6ee7b7; font-weight: 600; }
     .text-amber { color: #fcd34d; font-weight: 600; }
+
+    /* Lista compacta (Nombre y Filtros) */
+    .list-summary {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin: 12px 0 8px;
+      font-size: 12px;
+      color: var(--muted);
+      flex-wrap: wrap;
+    }
+    .summary-badges {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .mini-stat {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text);
+    }
+    .mini-stat.baja { color: #6ee7b7; border-color: rgba(16,185,129,0.3); }
+    .mini-stat.sube { color: #fcd34d; border-color: rgba(245,158,11,0.3); }
+
+    .product-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .product-row-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      transition: border-color 0.12s;
+    }
+    .product-row-card:active { border-color: var(--accent); }
+    .prc-left {
+      min-width: 0;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .prc-name {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .prc-meta {
+      font-size: 11px;
+      color: var(--muted);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+    .prc-tag {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      padding: 1px 6px;
+      border-radius: 4px;
+      font-size: 10px;
+      font-weight: 600;
+      color: #d1d5db;
+    }
+    .prc-right {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+    .prc-price {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .prc-price.baja { color: var(--green); }
+    .prc-price.sube { color: var(--amber); }
+
+    .load-more-btn {
+      margin-top: 12px;
+      width: 100%;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 11px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    /* Panel de Filtros */
+    .filter-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .filter-header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .filter-title {
+      font-size: 13px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--muted);
+    }
+    .text-btn {
+      background: transparent;
+      border: none;
+      color: var(--accent);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 4px 6px;
+    }
+    .text-btn.danger { color: #fca5a5; }
+
+    .chips-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .chip-btn {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      border-radius: 20px;
+      padding: 6px 11px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.12s;
+    }
+    .chip-btn.active {
+      background: var(--accent-bg);
+      border-color: var(--accent);
+      color: #93c5fd;
+    }
+    .chip-btn.active.baja {
+      background: var(--green-bg);
+      border-color: var(--green);
+      color: #6ee7b7;
+    }
+    .chip-btn.active.sube {
+      background: var(--amber-bg);
+      border-color: var(--amber);
+      color: #fcd34d;
+    }
+
+    .filters-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .filters-grid.full {
+      grid-template-columns: 1fr;
+    }
+    .f-field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+    }
+    .f-field label {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .f-field select, .f-field input {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 8px 9px;
+      font-size: 13px;
+      outline: none;
+      width: 100%;
+    }
+    .f-field select:focus, .f-field input:focus {
+      border-color: var(--accent);
+    }
+
+    .export-bar {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .export-btn {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 9px;
+      padding: 9px 6px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+    }
+    .export-btn:active { border-color: var(--accent); }
+    .export-btn.pdf { border-color: rgba(239, 68, 68, 0.4); color: #fca5a5; }
+    .export-btn.jpg { border-color: rgba(59, 130, 246, 0.4); color: #93c5fd; }
+    .export-btn.xlsx { border-color: rgba(16, 185, 129, 0.4); color: #6ee7b7; }
+    .export-btn:disabled { opacity: 0.5; }
+
+    /* Pestaña Por Etiquetar */
+    .label-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .toolbar-left, .toolbar-right {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .tool-btn {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 8px 11px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .tool-btn.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    .tool-btn.danger {
+      border-color: rgba(239, 68, 68, 0.45);
+      color: #fca5a5;
+    }
+    .tool-btn.active {
+      background: var(--accent-bg);
+      border-color: var(--accent);
+      color: #93c5fd;
+    }
+
+    .select-action-bar {
+      display: none;
+      background: var(--surface);
+      border: 1px solid var(--accent);
+      border-radius: 10px;
+      padding: 9px 12px;
+      margin-bottom: 12px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .select-action-bar.show { display: flex; }
+
+    .barcode-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .barcode-card {
+      background: #ffffff;
+      color: #111111;
+      border-radius: 12px;
+      padding: 12px 14px 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      position: relative;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.35);
+    }
+    .barcode-card.selected {
+      outline: 3px solid var(--accent);
+    }
+    .bc-top-row {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 4px;
+    }
+    .bc-checkbox {
+      width: 20px;
+      height: 20px;
+      accent-color: var(--accent);
+      cursor: pointer;
+      display: none;
+    }
+    .selection-mode .bc-checkbox { display: inline-block; }
+    .bc-price-tag {
+      font-size: 13px;
+      font-weight: 800;
+      color: #111;
+      background: #f3f4f6;
+      padding: 2px 8px;
+      border-radius: 6px;
+      border: 1px solid #d1d5db;
+    }
+    .bc-del-btn {
+      background: #fee2e2;
+      color: #b91c1c;
+      border: 1px solid #fecaca;
+      border-radius: 6px;
+      padding: 4px 8px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .bc-svg-wrap {
+      width: 100%;
+      display: flex;
+      justify-content: center;
+      padding: 6px 8px;
+      background: #ffffff;
+      overflow: hidden;
+    }
+    .bc-svg-wrap svg {
+      max-width: 100%;
+      height: auto;
+    }
+    .bc-code-text {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: 2px;
+      color: #000000;
+      margin-top: 2px;
+      text-align: center;
+    }
+    .bc-name-text {
+      font-size: 13px;
+      font-weight: 600;
+      color: #222222;
+      text-align: center;
+      margin-top: 4px;
+      line-height: 1.3;
+    }
+
+    /* Modal Modo Pistola */
+    .gun-modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: #ffffff;
+      color: #000000;
+      z-index: 90;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 16px;
+    }
+    .gun-modal.open { display: flex; }
+    .gun-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #e5e7eb;
+      padding-bottom: 10px;
+    }
+    .gun-counter {
+      font-size: 15px;
+      font-weight: 700;
+      color: #111;
+    }
+    .gun-close {
+      background: #111;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 8px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .gun-body {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 16px 8px;
+      text-align: center;
+    }
+    .gun-price {
+      font-size: 22px;
+      font-weight: 800;
+      color: #111;
+      margin-bottom: 14px;
+      background: #f3f4f6;
+      padding: 4px 14px;
+      border-radius: 8px;
+    }
+    .gun-barcode-box {
+      width: 100%;
+      padding: 18px 12px;
+      background: #ffffff;
+      display: flex;
+      justify-content: center;
+    }
+    .gun-barcode-box svg {
+      max-width: 100%;
+      height: auto;
+    }
+    .gun-code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 26px;
+      font-weight: 800;
+      letter-spacing: 3px;
+      color: #000;
+      margin-top: 8px;
+    }
+    .gun-name {
+      font-size: 16px;
+      font-weight: 600;
+      color: #222;
+      margin-top: 8px;
+      max-width: 92%;
+    }
+    .gun-footer {
+      display: grid;
+      grid-template-columns: 1fr 1.3fr 1fr;
+      gap: 8px;
+      padding-top: 12px;
+      border-top: 1px solid #e5e7eb;
+    }
+    .gun-nav-btn {
+      background: #f3f4f6;
+      color: #111;
+      border: 1px solid #d1d5db;
+      border-radius: 10px;
+      padding: 13px 8px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .gun-nav-btn:disabled { opacity: 0.4; }
+    .gun-del-next-btn {
+      background: #dc2626;
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 13px 8px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
 
     /* Toast notificación */
     .toast {
@@ -548,12 +1062,11 @@
       border-radius: 10px;
       font-size: 13px;
       font-weight: 500;
-      z-index: 80;
+      z-index: 120;
       box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5);
       display: none;
-      max-width: 92%;
+      max-width: 90%;
       text-align: center;
-      line-height: 1.35;
     }
 
     /* Panel inferior (Bottom Sheet) */
@@ -561,37 +1074,32 @@
       display: none;
       position: fixed;
       inset: 0;
-      background: rgba(0, 0, 0, 0.75);
-      z-index: 50;
+      background: rgba(0, 0, 0, 0.78);
+      z-index: 60;
       align-items: flex-end;
       justify-content: center;
     }
-
     .sheet-backdrop.open { display: flex; }
-
     .sheet-card {
       background: var(--surface);
       border-top: 1px solid var(--border);
       border-radius: 18px 18px 0 0;
       width: 100%;
-      max-width: 540px;
-      padding: 18px 16px 26px;
+      max-width: 560px;
+      padding: 16px 14px 26px;
       display: flex;
       flex-direction: column;
       gap: 10px;
       max-height: 90vh;
       overflow-y: auto;
     }
-
     .sheet-header {
       display: flex;
       justify-content: space-between;
       align-items: center;
       margin-bottom: 4px;
     }
-
     .sheet-title { font-size: 16px; font-weight: 600; }
-
     .sheet-close {
       background: var(--surface-2);
       border: 1px solid var(--border);
@@ -614,7 +1122,6 @@
       flex-direction: column;
       gap: 3px;
     }
-
     .menu-item:active { border-color: var(--accent); }
     .menu-item strong { font-size: 14px; }
     .menu-item span { font-size: 12px; color: var(--muted); }
@@ -630,22 +1137,18 @@
       border-radius: 12px;
       padding: 14px;
     }
-
     .admin-box.open { display: flex; }
-
     .input-group {
       display: flex;
       flex-direction: column;
       gap: 4px;
     }
-
     .input-group label {
       font-size: 11px;
       color: var(--muted);
       text-transform: uppercase;
       font-weight: 600;
     }
-
     .input-group input, .input-group select {
       background: var(--surface);
       border: 1px solid var(--border);
@@ -655,11 +1158,22 @@
       font-size: 14px;
       outline: none;
     }
-
     .admin-log {
       font-size: 12px;
       color: var(--muted);
       line-height: 1.4;
+    }
+
+    /* Contenedor oculto para renderizar JPG */
+    #jpg-export-stage {
+      position: fixed;
+      left: -9999px;
+      top: 0;
+      width: 960px;
+      background: #ffffff;
+      color: #111827;
+      padding: 24px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
     }
 
     .hidden { display: none !important; }
@@ -697,6 +1211,37 @@
     <input type="file" id="admin-file-input" accept=".xlsx,.xls" multiple class="hidden">
   </header>
 
+  <!-- Barra de navegación -->
+  <nav class="nav-tabs hidden" id="nav-tabs">
+    <button class="nav-tab active" data-tab="scan">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M3 7V5a2 2 0 0 1 2-2h2"></path><path d="M17 3h2a2 2 0 0 1 2 2v2"></path>
+        <path d="M21 17v2a2 2 0 0 1-2 2h-2"></path><path d="M7 21H5a2 2 0 0 1-2-2v-2"></path>
+        <line x1="8" y1="8" x2="8" y2="16"></line><line x1="12" y1="8" x2="12" y2="16"></line><line x1="16" y1="8" x2="16" y2="16"></line>
+      </svg>
+      <span>Escáner</span>
+    </button>
+    <button class="nav-tab" data-tab="name">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+      </svg>
+      <span>Nombre</span>
+    </button>
+    <button class="nav-tab" data-tab="filters">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon>
+      </svg>
+      <span>Filtros</span>
+    </button>
+    <button class="nav-tab" data-tab="labels">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path>
+        <line x1="7" y1="7" x2="7.01" y2="7"></line>
+      </svg>
+      <span>Etiquetar<span class="tab-badge" id="label-tab-badge">0</span></span>
+    </button>
+  </nav>
+
   <main>
     <!-- Pantalla inicial cuando no hay datos -->
     <section class="welcome-card hidden" id="welcome-screen">
@@ -708,8 +1253,7 @@
         </svg>
       </div>
       <h2>Base de precios sin descargar</h2>
-      <p>Descarga la última lista publicada para consultar precios por código o escáner sin conexión.</p>
-      <div class="welcome-error" id="welcome-error"></div>
+      <p>Descarga la última lista publicada para consultar precios por código, nombre, filtros o escáner sin conexión.</p>
       <button class="primary-btn" id="btn-welcome-download">
         Descargar base para consultar
       </button>
@@ -718,8 +1262,8 @@
       </button>
     </section>
 
-    <!-- Buscador activo -->
-    <section id="query-screen">
+    <!-- VISTA 1: ESCÁNER / CÓDIGO -->
+    <section id="tab-scan" class="tab-view hidden">
       <label class="search-label" for="code-input">ART_BUSCAR (6 O 9 DÍGITOS)</label>
       <div class="search-box">
         <input 
@@ -728,7 +1272,7 @@
           inputmode="numeric" 
           pattern="[0-9]*" 
           maxlength="10" 
-          placeholder="Ingresa 6 dígitos o escanea..." 
+          placeholder="Ingresa 6 o 9 dígitos o escanea..." 
           autocomplete="off"
         >
         <button class="clear-btn" id="btn-clear" aria-label="Limpiar">
@@ -769,7 +1313,7 @@
       </div>
 
       <div class="message-box" id="status-msg">
-        Ingresa un código de 6 dígitos o toca el ícono de barras para escanear.
+        Ingresa un código de 6 o 9 dígitos o toca el ícono de barras para escanear.
       </div>
 
       <div class="result-card" id="result-card">
@@ -781,12 +1325,23 @@
           <span class="status-pill" id="res-estado-pill">-</span>
         </div>
 
+        <div class="card-action-bar">
+          <div class="scanned-code-info">
+            Código listo: <strong id="res-full-code">-</strong>
+          </div>
+          <button class="add-label-btn" id="btn-add-to-labels">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line>
+            </svg>
+            Por etiquetar
+          </button>
+        </div>
+
         <div class="field-list">
           <div class="field-row">
             <span class="field-label">Nombre</span>
             <span class="field-val highlight" id="res-nombre">-</span>
           </div>
-
           <div class="field-grid">
             <div class="field-row">
               <span class="field-label">Artículo</span>
@@ -797,7 +1352,6 @@
               <span class="field-val" id="res-temporada">-</span>
             </div>
           </div>
-
           <div class="field-grid">
             <div class="field-row">
               <span class="field-label">Depto</span>
@@ -808,7 +1362,6 @@
               <span class="field-val" id="res-linea">-</span>
             </div>
           </div>
-
           <div class="field-grid">
             <div class="field-row">
               <span class="field-label">Marca</span>
@@ -819,7 +1372,6 @@
               <span class="field-val" id="res-zona">-</span>
             </div>
           </div>
-
           <div class="field-grid">
             <div class="field-row">
               <span class="field-label">OBS1</span>
@@ -830,12 +1382,10 @@
               <span class="field-val" id="res-obs2">-</span>
             </div>
           </div>
-
           <div class="field-row">
             <span class="field-label">Observaciones</span>
             <span class="field-val" id="res-observaciones">-</span>
           </div>
-
           <div class="field-row">
             <span class="field-label">Block</span>
             <span class="field-val" id="res-block">-</span>
@@ -843,9 +1393,204 @@
         </div>
       </div>
     </section>
+
+    <!-- VISTA 2: BÚSQUEDA POR NOMBRE -->
+    <section id="tab-name" class="tab-view hidden">
+      <label class="search-label" for="name-input">BUSCAR POR NOMBRE, MARCA O CÓDIGO</label>
+      <div class="search-box">
+        <input
+          type="text"
+          id="name-input"
+          class="text-search"
+          placeholder="Ej: jeans skinny negro, sosten, delius..."
+          autocomplete="off"
+        >
+        <button class="clear-btn" id="btn-clear-name" aria-label="Limpiar búsqueda">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <div class="list-summary" id="name-summary"></div>
+      <div class="product-list" id="name-results"></div>
+      <button class="load-more-btn hidden" id="btn-name-more">Cargar más resultados</button>
+      <div class="message-box" id="name-empty-msg">
+        Escribe una o más palabras para buscar productos en toda la base.
+      </div>
+    </section>
+
+    <!-- VISTA 3: EXPLORADOR Y FILTROS -->
+    <section id="tab-filters" class="tab-view hidden">
+      <div class="filter-panel">
+        <div class="filter-header-row">
+          <span class="filter-title">Filtros Rápidos</span>
+          <button class="text-btn danger" id="btn-reset-filters">Limpiar todo</button>
+        </div>
+
+        <div class="chips-group" id="quick-chips-obs1">
+          <button class="chip-btn" data-filter="obs1" data-val="PP">PP</button>
+          <button class="chip-btn" data-filter="obs1" data-val="PM">PM</button>
+          <button class="chip-btn" data-filter="obs1" data-val="DEST">DEST</button>
+          <button class="chip-btn" data-filter="foto" data-val="SI">Con FOTO</button>
+        </div>
+
+        <div class="chips-group" id="quick-chips-estado">
+          <button class="chip-btn" data-filter="estado" data-val="baja">Baja de precio</button>
+          <button class="chip-btn" data-filter="estado" data-val="sube">Sube precio</button>
+          <button class="chip-btn" data-filter="estado" data-val="mantiene">Mantiene precio</button>
+        </div>
+
+        <div class="filters-grid">
+          <div class="f-field">
+            <label for="f-depto">Departamento</label>
+            <select id="f-depto"><option value="">Todos</option></select>
+          </div>
+          <div class="f-field">
+            <label for="f-linea">Línea</label>
+            <select id="f-linea"><option value="">Todas</option></select>
+          </div>
+        </div>
+
+        <div class="filters-grid">
+          <div class="f-field">
+            <label for="f-temporada">Temporada</label>
+            <select id="f-temporada"><option value="">Todas</option></select>
+          </div>
+          <div class="f-field">
+            <label for="f-marca">Marca</label>
+            <select id="f-marca"><option value="">Todas</option></select>
+          </div>
+        </div>
+
+        <div class="filters-grid">
+          <div class="f-field">
+            <label for="f-obs2">OBS2</label>
+            <select id="f-obs2"><option value="">Todos</option></select>
+          </div>
+          <div class="f-field">
+            <label for="f-zona">Zona</label>
+            <select id="f-zona"><option value="">Todas</option></select>
+          </div>
+        </div>
+
+        <div class="filters-grid full">
+          <div class="f-field">
+            <label for="f-block">Block / Campaña</label>
+            <select id="f-block"><option value="">Todos</option></select>
+          </div>
+        </div>
+
+        <div class="filters-grid">
+          <div class="f-field">
+            <label for="f-pmin">$ Nuevo Mínimo</label>
+            <input type="number" id="f-pmin" inputmode="numeric" placeholder="Ej: 1990">
+          </div>
+          <div class="f-field">
+            <label for="f-pmax">$ Nuevo Máximo</label>
+            <input type="number" id="f-pmax" inputmode="numeric" placeholder="Ej: 9990">
+          </div>
+        </div>
+
+        <div class="filters-grid">
+          <div class="f-field">
+            <label for="f-text">Palabra clave (opcional)</label>
+            <input type="text" id="f-text" placeholder="Nombre o código...">
+          </div>
+          <div class="f-field">
+            <label for="f-sort">Ordenar por</label>
+            <select id="f-sort">
+              <option value="default">Orden original</option>
+              <option value="price-asc">Precio: Menor a mayor</option>
+              <option value="price-desc">Precio: Mayor a menor</option>
+              <option value="name-asc">Nombre: A - Z</option>
+              <option value="obs2-asc">OBS2 / Block</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="export-bar">
+          <button class="export-btn pdf" id="btn-export-pdf">PDF</button>
+          <button class="export-btn jpg" id="btn-export-jpg">JPG</button>
+          <button class="export-btn xlsx" id="btn-export-xlsx">Excel</button>
+        </div>
+      </div>
+
+      <div class="list-summary" id="filter-summary"></div>
+      <div class="product-list" id="filter-results"></div>
+      <button class="load-more-btn hidden" id="btn-filter-more">Cargar más resultados</button>
+      <div class="message-box hidden" id="filter-empty-msg">
+        No hay artículos que coincidan con estos filtros.
+      </div>
+    </section>
+
+    <!-- VISTA 4: POR ETIQUETAR -->
+    <section id="tab-labels" class="tab-view hidden">
+      <div class="label-toolbar">
+        <div class="toolbar-left">
+          <button class="tool-btn primary" id="btn-gun-mode">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <rect x="2" y="4" width="20" height="16" rx="2"></rect>
+              <line x1="6" y1="8" x2="6" y2="16"></line><line x1="10" y1="8" x2="10" y2="16"></line>
+              <line x1="14" y1="8" x2="14" y2="16"></line><line x1="18" y1="8" x2="18" y2="16"></line>
+            </svg>
+            Modo Pistola
+          </button>
+          <button class="tool-btn" id="btn-toggle-select-mode">Seleccionar</button>
+        </div>
+        <div class="toolbar-right">
+          <button class="tool-btn danger" id="btn-clear-all-labels">Vaciar todo</button>
+        </div>
+      </div>
+
+      <div class="select-action-bar" id="select-action-bar">
+        <button class="text-btn" id="btn-select-all-labels">Seleccionar todos</button>
+        <button class="tool-btn danger" id="btn-delete-selected-labels">Eliminar (0)</button>
+      </div>
+
+      <div class="barcode-list" id="barcode-list"></div>
+
+      <div class="message-box hidden" id="labels-empty-msg">
+        No tienes códigos guardados por etiquetar.<br><br>
+        Escanea un producto (o búscalo) y toca <strong>"+ Por etiquetar"</strong> para generar su código de barras nítido listo para pistolear.
+      </div>
+    </section>
   </main>
 
   <div class="toast" id="toast"></div>
+
+  <!-- Modal Detalle Producto (al tocar desde Nombre o Filtros) -->
+  <div class="sheet-backdrop" id="detail-sheet">
+    <div class="sheet-card">
+      <div class="sheet-header">
+        <span class="sheet-title">Detalle del Artículo</span>
+        <button class="sheet-close" id="btn-close-detail">Cerrar</button>
+      </div>
+      <div id="detail-sheet-body"></div>
+    </div>
+  </div>
+
+  <!-- Modal Modo Pistola (1 código grande a la vez en fondo blanco puro) -->
+  <div class="gun-modal" id="gun-modal">
+    <div class="gun-header">
+      <span class="gun-counter" id="gun-counter">1 / 1</span>
+      <button class="gun-close" id="btn-close-gun">Cerrar</button>
+    </div>
+    <div class="gun-body">
+      <div class="gun-price" id="gun-price">$0</div>
+      <div class="gun-barcode-box">
+        <svg id="gun-barcode-svg"></svg>
+      </div>
+      <div class="gun-code" id="gun-code">000000000</div>
+      <div class="gun-name" id="gun-name">-</div>
+    </div>
+    <div class="gun-footer">
+      <button class="gun-nav-btn" id="btn-gun-prev">Anterior</button>
+      <button class="gun-del-next-btn" id="btn-gun-del-next">Borrar y sig.</button>
+      <button class="gun-nav-btn" id="btn-gun-next">Siguiente</button>
+    </div>
+  </div>
 
   <!-- Menú inferior Base -->
   <div class="sheet-backdrop" id="base-sheet">
@@ -911,15 +1656,54 @@
     </div>
   </div>
 
+  <!-- Escenario oculto para renderizar páginas JPG -->
+  <div id="jpg-export-stage"></div>
+
   <script>
     const MANIFEST_URL = './bases.json';
     const FALLBACK_EXCEL = './visual.xlsx';
-    const STORAGE_KEY = 'consulta_precio_db_v8';
-    const STORAGE_META_KEY = 'consulta_precio_meta_v8';
-    const STORAGE_SIG_KEY = 'consulta_precio_sig_v8';
+    const STORAGE_KEY = 'consulta_precio_db_v7';
+    const STORAGE_META_KEY = 'consulta_precio_meta_v7';
+    const STORAGE_SIG_KEY = 'consulta_precio_sig_v7';
     const ADMIN_CFG_KEY = 'consulta_precio_gh_cfg_v3';
+    const LABELS_STORAGE_KEY = 'consulta_precio_etiquetar_v1';
 
     let productMap = new Map();
+    let productArray = [];
+    let labelQueue = [];
+    let selectedLabelIds = new Set();
+    let isLabelSelectMode = false;
+    let gunIndex = 0;
+
+    let currentTab = 'scan';
+    let currentScannedItem = null;
+    let currentScannedFullCode = '';
+
+    // Estado búsqueda por nombre
+    let nameMatches = [];
+    let nameVisibleCount = 30;
+
+    // Estado filtros
+    let filterState = {
+      obs1: '',
+      estado: '',
+      foto: '',
+      depto: '',
+      linea: '',
+      temporada: '',
+      marca: '',
+      obs2: '',
+      zona: '',
+      block: '',
+      pmin: '',
+      pmax: '',
+      text: '',
+      sort: 'default'
+    };
+    let filteredResults = [];
+    let filterVisibleCount = 30;
+
+    // Escáner
     let html5QrCode = null;
     let nativeStream = null;
     let scanLoopId = null;
@@ -929,9 +1713,17 @@
     let activePatchesCount = 0;
     let waitingWorker = null;
 
+    // Referencias DOM
     const welcomeScreen = document.getElementById('welcome-screen');
-    const welcomeError = document.getElementById('welcome-error');
-    const queryScreen = document.getElementById('query-screen');
+    const navTabs = document.getElementById('nav-tabs');
+    const tabViews = {
+      scan: document.getElementById('tab-scan'),
+      name: document.getElementById('tab-name'),
+      filters: document.getElementById('tab-filters'),
+      labels: document.getElementById('tab-labels')
+    };
+    const labelTabBadge = document.getElementById('label-tab-badge');
+
     const codeInput = document.getElementById('code-input');
     const btnClear = document.getElementById('btn-clear');
     const btnScan = document.getElementById('btn-scan');
@@ -943,6 +1735,30 @@
     const scanGuide = document.getElementById('scan-guide');
     const resultCard = document.getElementById('result-card');
     const statusMsg = document.getElementById('status-msg');
+    const btnAddToLabels = document.getElementById('btn-add-to-labels');
+
+    const nameInput = document.getElementById('name-input');
+    const btnClearName = document.getElementById('btn-clear-name');
+    const nameSummary = document.getElementById('name-summary');
+    const nameResultsEl = document.getElementById('name-results');
+    const btnNameMore = document.getElementById('btn-name-more');
+    const nameEmptyMsg = document.getElementById('name-empty-msg');
+
+    const filterSummary = document.getElementById('filter-summary');
+    const filterResultsEl = document.getElementById('filter-results');
+    const btnFilterMore = document.getElementById('btn-filter-more');
+    const filterEmptyMsg = document.getElementById('filter-empty-msg');
+
+    const barcodeListEl = document.getElementById('barcode-list');
+    const labelsEmptyMsg = document.getElementById('labels-empty-msg');
+    const selectActionBar = document.getElementById('select-action-bar');
+    const btnDeleteSelected = document.getElementById('btn-delete-selected-labels');
+    const btnToggleSelectMode = document.getElementById('btn-toggle-select-mode');
+
+    const gunModal = document.getElementById('gun-modal');
+    const detailSheet = document.getElementById('detail-sheet');
+    const detailSheetBody = document.getElementById('detail-sheet-body');
+
     const dbStatus = document.getElementById('db-status');
     const btnQuickSync = document.getElementById('btn-quick-sync');
     const fileInput = document.getElementById('file-input');
@@ -953,22 +1769,44 @@
     const toastEl = document.getElementById('toast');
     const updateBanner = document.getElementById('update-banner');
 
-    function showToast(msg, duration = 3500) {
+    function showToast(msg) {
       toastEl.textContent = msg;
       toastEl.style.display = 'block';
       clearTimeout(toastEl._t);
-      toastEl._t = setTimeout(() => { toastEl.style.display = 'none'; }, duration);
+      toastEl._t = setTimeout(() => { toastEl.style.display = 'none'; }, 3000);
     }
 
-    function updateScreenVisibility() {
-      if (productMap.size === 0) {
-        welcomeScreen.classList.remove('hidden');
-        queryScreen.classList.add('hidden');
-      } else {
-        welcomeScreen.classList.add('hidden');
-        queryScreen.classList.remove('hidden');
-        welcomeError.classList.remove('show');
-      }
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function normalizeText(str) {
+      return String(str || '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .trim();
+    }
+
+    function parsePriceNumber(val) {
+      if (typeof val === 'number') return isNaN(val) ? null : val;
+      if (val === null || val === undefined || val === '') return null;
+      const cleaned = String(val).replace(/[^0-9-]/g, '');
+      if (cleaned === '') return null;
+      const n = Number(cleaned);
+      return isNaN(n) ? null : n;
+    }
+
+    function getPriceState(observaciones) {
+      const obsLower = String(observaciones || '').toLowerCase();
+      if (obsLower.includes('baja')) return 'baja';
+      if (obsLower.includes('sube') || obsLower.includes('alza')) return 'sube';
+      return 'mantiene';
     }
 
     function normalizeCode(raw) {
@@ -982,8 +1820,8 @@
 
     function formatMoney(val) {
       if (val === null || val === undefined || val === '') return '-';
-      const num = Number(String(val).replace(/[^0-9.-]/g, ''));
-      if (isNaN(num)) return String(val);
+      const num = parsePriceNumber(val);
+      if (num === null) return String(val);
       return '$' + num.toLocaleString('es-CL');
     }
 
@@ -1018,9 +1856,7 @@
         const upper = k.toUpperCase().replace(/[\s\r\n]+/g, '');
         if ((upper.includes('$') || upper.includes('PRECIO')) && !upper.includes('BASE') && !upper.includes('DCTO') && !upper.includes('DESCUENTO')) {
           const val = row[k];
-          if (val !== '' && val !== null && val !== undefined) {
-            return val;
-          }
+          if (val !== '' && val !== null && val !== undefined) return val;
         }
       }
       return '';
@@ -1059,7 +1895,6 @@
         const marca = cleanVal(getColValue(row, ['MARCA']));
         const temporada = cleanVal(getColValue(row, ['TEMPORADA']));
         const nuevo = extractPriceValue(row);
-
         const obs1 = cleanVal(getColValue(row, ['OBS1']));
         const rawObs2 = getColValue(row, ['OBS2']);
         const obs2 = rawObs2 !== '' ? String(rawObs2).replace(/\.0$/, '').trim() : '';
@@ -1087,6 +1922,43 @@
       });
     }
 
+    function rebuildDerivedData() {
+      productArray = Array.from(productMap.values()).map(item => ({
+        ...item,
+        _priceNum: parsePriceNumber(item.nuevo),
+        _state: getPriceState(item.observaciones),
+        _searchText: normalizeText(`${item.nombre} ${item.marca} ${item.articulo} ${item.depto} ${item.linea}`)
+      }));
+      populateFilterDropdowns();
+      if (currentTab === 'filters') applyFilters();
+      if (currentTab === 'name' && nameInput.value.trim()) runNameSearch();
+    }
+
+    function switchTab(tabName) {
+      if (isScanning && tabName !== 'scan') stopScanner();
+      currentTab = tabName;
+      document.querySelectorAll('.nav-tab').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.tab === tabName);
+      });
+      Object.entries(tabViews).forEach(([k, el]) => {
+        el.classList.toggle('hidden', k !== tabName);
+      });
+      if (tabName === 'filters') applyFilters();
+      if (tabName === 'labels') renderLabelQueue();
+    }
+
+    function updateScreenVisibility() {
+      if (productMap.size === 0) {
+        welcomeScreen.classList.remove('hidden');
+        navTabs.classList.add('hidden');
+        Object.values(tabViews).forEach(el => el.classList.add('hidden'));
+      } else {
+        welcomeScreen.classList.add('hidden');
+        navTabs.classList.remove('hidden');
+        switchTab(currentTab);
+      }
+    }
+
     function saveCacheAndStatus(label, signature = '') {
       const metaText = `${productMap.size.toLocaleString('es-CL')} art. · ${label}`;
       dbStatus.textContent = metaText;
@@ -1095,6 +1967,7 @@
         localStorage.setItem(STORAGE_META_KEY, metaText);
         if (signature) localStorage.setItem(STORAGE_SIG_KEY, signature);
       } catch (e) {}
+      rebuildDerivedData();
       updateScreenVisibility();
       if (codeInput.value.trim().length >= 6) {
         lookupProduct(codeInput.value);
@@ -1107,81 +1980,44 @@
         btnWelcome.disabled = true;
         btnWelcome.textContent = 'Descargando base...';
       }
-      welcomeError.classList.remove('show');
       btnQuickSync.classList.add('spinning');
       if (isManual) dbStatus.textContent = 'Buscando actualizaciones...';
 
       try {
-        if (!navigator.onLine) {
-          throw new Error('OFFLINE: Tu dispositivo no tiene conexión a internet.');
-        }
-
         let fileList = [];
         let patchesCount = 0;
         let basesCount = 0;
         let manifestRawText = '';
 
-        let manifestRes;
-        try {
-          manifestRes = await fetch(`${MANIFEST_URL}?t=${Date.now()}`, { cache: 'no-store' });
-        } catch (netErr) {
-          throw new Error('NETWORK: No se pudo conectar con GitHub. Revisa tu señal o VPN.');
-        }
-
+        const manifestRes = await fetch(`${MANIFEST_URL}?t=${Date.now()}`, { cache: 'no-store' });
         if (manifestRes.ok) {
           manifestRawText = await manifestRes.text();
-          let manifest;
-          try {
-            manifest = JSON.parse(manifestRawText);
-          } catch (jsonErr) {
-            throw new Error('FORMAT: El archivo bases.json tiene un error de formato JSON.');
-          }
+          const manifest = JSON.parse(manifestRawText);
           const bases = Array.isArray(manifest.bases) ? manifest.bases : [];
           const parches = Array.isArray(manifest.parches) ? manifest.parches : [];
           basesCount = bases.length;
           patchesCount = parches.length;
           fileList = [...bases, ...parches];
-
-          if (fileList.length === 0) {
-            throw new Error('EMPTY: bases.json no tiene planillas listadas. Publica un Excel desde Base → Publicar en la nube.');
-          }
-        } else if (manifestRes.status === 404) {
+        } else {
           fileList = [FALLBACK_EXCEL];
           basesCount = 1;
-        } else {
-          throw new Error(`HTTP ${manifestRes.status}: Error al leer bases.json desde el servidor.`);
         }
 
         const freshMap = new Map();
         let loadedFiles = 0;
-        let missingFiles = [];
         let totalBytes = 0;
 
         for (const fileName of fileList) {
-          let res;
-          try {
-            res = await fetch(`./${encodeURIComponent(fileName)}?t=${Date.now()}`, { cache: 'no-store' });
-          } catch (e) {
-            throw new Error(`NETWORK: Se cortó la conexión descargando "${fileName}".`);
-          }
-
+          const res = await fetch(`./${encodeURIComponent(fileName)}?t=${Date.now()}`, { cache: 'no-store' });
           if (res.ok) {
             const buffer = await res.arrayBuffer();
             totalBytes += buffer.byteLength;
             mergeWorkbookIntoMap(buffer, freshMap);
             loadedFiles++;
-          } else {
-            missingFiles.push(`${fileName} (Error ${res.status})`);
           }
         }
 
-        if (loadedFiles === 0) {
-          throw new Error(`NOT_FOUND: No se encontró en GitHub: ${missingFiles.join(', ')}. Ve a Base → Publicar en la nube (Admin) para subir tus planillas.`);
-        }
-
-        if (freshMap.size === 0) {
-          throw new Error('PARSE: Se descargó el archivo, pero no tiene filas válidas con columna ARTÍCULO.');
-        }
+        if (loadedFiles === 0) throw new Error('Sin archivos publicados');
 
         const newSignature = `${manifestRawText}|${totalBytes}|${freshMap.size}`;
         const oldSignature = localStorage.getItem(STORAGE_SIG_KEY) || '';
@@ -1197,31 +2033,19 @@
 
         saveCacheAndStatus(summary, newSignature);
 
-        if (missingFiles.length > 0) {
-          showToast(`Cargado con aviso. Faltó: ${missingFiles.join(', ')}`, 5000);
-        } else if (isManual) {
+        if (isManual) {
           showToast(`Base al día: ${productMap.size.toLocaleString('es-CL')} artículos`);
         } else if (oldSignature && oldSignature !== newSignature) {
           showToast(`Precios actualizados (${productMap.size.toLocaleString('es-CL')} art.)`);
         }
       } catch (err) {
-        const cleanMsg = String(err.message || 'Error desconocido al descargar');
-        const isOffline = cleanMsg.startsWith('OFFLINE:') || cleanMsg.startsWith('NETWORK:');
-        const displayMsg = cleanMsg.replace(/^(OFFLINE|NETWORK|FORMAT|EMPTY|NOT_FOUND|PARSE):\s*/, '');
-
         if (productMap.size > 0) {
-          dbStatus.textContent = isOffline
-            ? `${productMap.size.toLocaleString('es-CL')} art. · Sin conexión`
-            : `${productMap.size.toLocaleString('es-CL')} art. · Error al sincronizar`;
+          dbStatus.textContent = `${productMap.size.toLocaleString('es-CL')} art. · Sin conexión`;
         } else {
-          dbStatus.textContent = isOffline ? 'Sin conexión a internet' : 'Falta publicar base en GitHub';
-          welcomeError.textContent = displayMsg;
-          welcomeError.classList.add('show');
+          dbStatus.textContent = 'Sin base cargada';
         }
         updateScreenVisibility();
-        if (isManual) {
-          showToast(displayMsg, 4800);
-        }
+        if (isManual) showToast('Sin conexión para actualizar');
       } finally {
         btnQuickSync.classList.remove('spinning');
         if (btnWelcome) {
@@ -1231,19 +2055,7 @@
       }
     }
 
-    function initApp() {
-      const cached = localStorage.getItem(STORAGE_KEY);
-      const cachedMeta = localStorage.getItem(STORAGE_META_KEY);
-      if (cached) {
-        try {
-          productMap = new Map(JSON.parse(cached));
-          dbStatus.textContent = cachedMeta || `${productMap.size.toLocaleString('es-CL')} art.`;
-        } catch (e) {}
-      }
-      updateScreenVisibility();
-      syncFromCloud(false);
-    }
-
+    // --- VISTA 1: BÚSQUEDA POR CÓDIGO Y ESCÁNER ---
     function lookupProduct(rawInput) {
       let cleanDigits = String(rawInput || '').replace(/\D/g, '');
       btnClear.style.display = cleanDigits.length > 0 ? 'block' : 'none';
@@ -1253,11 +2065,13 @@
       }
 
       if (cleanDigits.length < 6) {
+        currentScannedItem = null;
+        currentScannedFullCode = '';
         resultCard.style.display = 'none';
         statusMsg.className = 'message-box';
         statusMsg.style.display = 'block';
         statusMsg.textContent = cleanDigits.length === 0
-          ? 'Ingresa un código de 6 dígitos o toca el ícono de barras para escanear.'
+          ? 'Ingresa un código de 6 o 9 dígitos o toca el ícono de barras para escanear.'
           : `Faltan ${6 - cleanDigits.length} dígitos...`;
         return;
       }
@@ -1266,6 +2080,8 @@
       const item = productMap.get(code6);
 
       if (!item) {
+        currentScannedItem = null;
+        currentScannedFullCode = '';
         resultCard.style.display = 'none';
         statusMsg.className = 'message-box error';
         statusMsg.style.display = 'block';
@@ -1273,14 +2089,13 @@
         return;
       }
 
+      currentScannedItem = item;
+      currentScannedFullCode = cleanDigits.length >= 9 ? cleanDigits.slice(0, 9) : code6;
+
       statusMsg.style.display = 'none';
       resultCard.style.display = 'block';
 
-      const obsLower = String(item.observaciones).toLowerCase();
-      let stateClass = 'mantiene';
-      if (obsLower.includes('baja')) stateClass = 'baja';
-      else if (obsLower.includes('sube') || obsLower.includes('alza')) stateClass = 'sube';
-
+      const stateClass = getPriceState(item.observaciones);
       const banner = document.getElementById('price-banner');
       const pill = document.getElementById('res-estado-pill');
       banner.className = `price-banner ${stateClass}`;
@@ -1297,6 +2112,9 @@
         priceEl.textContent = priceText;
       }
 
+      document.getElementById('res-full-code').textContent = currentScannedFullCode;
+      updateAddLabelButtonState(btnAddToLabels, currentScannedFullCode);
+
       document.getElementById('res-nombre').textContent = item.nombre;
       document.getElementById('res-articulo').textContent = item.articulo;
       document.getElementById('res-temporada').textContent = item.temporada;
@@ -1310,11 +2128,9 @@
       const obsEl = document.getElementById('res-observaciones');
       obsEl.textContent = item.observaciones;
       obsEl.className = stateClass === 'baja' ? 'field-val text-green' : (stateClass === 'sube' ? 'field-val text-amber' : 'field-val');
-
       document.getElementById('res-block').textContent = item.block;
     }
 
-    // --- Escáner con auto-zoom 1.8x y recorte central ---
     async function applyCameraZoom(track, desiredZoom) {
       if (!track || !track.getCapabilities) return;
       try {
@@ -1334,17 +2150,15 @@
     function handleScannedCode(rawText) {
       let digits = String(rawText || '').replace(/\D/g, '');
       if (!digits) return false;
-
       if (digits.length === 10 && digits.startsWith('1')) {
         digits = digits.slice(1);
       }
-
       if (digits.length >= 6) {
-        const firstSix = digits.slice(0, 6);
-        codeInput.value = firstSix;
+        const kept = digits.length >= 9 ? digits.slice(0, 9) : digits.slice(0, 6);
+        codeInput.value = kept;
         if (navigator.vibrate) navigator.vibrate(50);
         stopScanner();
-        lookupProduct(firstSix);
+        lookupProduct(kept);
         return true;
       }
       return false;
@@ -1355,7 +2169,6 @@
         await stopScanner();
         return;
       }
-
       scannerWrapper.style.display = 'block';
       btnScan.classList.add('active');
       currentZoom = 1.8;
@@ -1412,11 +2225,8 @@
                   }
                 }
               } catch (e) {}
-              if (isScanning) {
-                scanLoopId = requestAnimationFrame(detectFrame);
-              }
+              if (isScanning) scanLoopId = requestAnimationFrame(detectFrame);
             };
-
             scanLoopId = requestAnimationFrame(detectFrame);
             return;
           }
@@ -1442,7 +2252,6 @@
           formatsToSupport: linearFormats,
           verbose: false
         });
-
         await html5QrCode.start(
           { facingMode: "environment" },
           {
@@ -1489,16 +2298,613 @@
       btnScan.classList.remove('active');
     }
 
-    btnZoomToggle.addEventListener('click', async () => {
-      const nextZoom = currentZoom >= 2.2 ? 1.0 : (currentZoom >= 1.6 ? 2.4 : 1.8);
-      currentZoom = nextZoom;
-      if (nativeStream) {
-        const track = nativeStream.getVideoTracks()[0];
-        await applyCameraZoom(track, nextZoom);
-      }
-    });
+    // --- TARJETA COMPACTA Y MODAL DE DETALLE ---
+    function createProductRowHtml(item) {
+      const obsBadge = item.obs1 && item.obs1 !== '-'
+        ? `<span class="prc-tag">${escapeHtml(item.obs1)}${item.obs2 && item.obs2 !== '-' ? ' · ' + escapeHtml(item.obs2) : ''}</span>`
+        : '';
+      return `
+        <div class="product-row-card" data-code="${escapeHtml(item.articulo)}">
+          <div class="prc-left">
+            <div class="prc-name">${escapeHtml(item.nombre)}</div>
+            <div class="prc-meta">
+              <span>${escapeHtml(item.articulo)}</span>
+              <span>· ${escapeHtml(item.depto)}</span>
+              ${obsBadge}
+            </div>
+          </div>
+          <div class="prc-right">
+            <div class="prc-price ${item._state}">${escapeHtml(formatMoney(item.nuevo))}</div>
+            <span class="status-pill ${item._state}" style="font-size:9px;padding:2px 6px;">${escapeHtml(item.observaciones)}</span>
+          </div>
+        </div>
+      `;
+    }
 
-    // --- Publicación directa a GitHub API (Modo Admin) ---
+    function openDetailModal(code6) {
+      const item = productMap.get(code6);
+      if (!item) return;
+      const stateClass = getPriceState(item.observaciones);
+      const alreadyAdded = labelQueue.some(x => x.code === item.articulo);
+
+      detailSheetBody.innerHTML = `
+        <div class="result-card" style="display:block;margin-top:0;">
+          <div class="price-banner ${stateClass}">
+            <div class="price-main">
+              <span class="price-tag-label">Precio Nuevo</span>
+              <span class="price-value">${escapeHtml(formatMoney(item.nuevo))}</span>
+            </div>
+            <span class="status-pill ${stateClass}">${escapeHtml(item.observaciones)}</span>
+          </div>
+          <div class="card-action-bar">
+            <div class="scanned-code-info">Código: <strong>${escapeHtml(item.articulo)}</strong></div>
+            <button class="add-label-btn ${alreadyAdded ? 'added' : ''}" id="modal-add-label-btn">
+              ${alreadyAdded ? 'En lista ✓' : '+ Por etiquetar'}
+            </button>
+          </div>
+          <div class="field-list">
+            <div class="field-row">
+              <span class="field-label">Nombre</span>
+              <span class="field-val highlight">${escapeHtml(item.nombre)}</span>
+            </div>
+            <div class="field-grid">
+              <div class="field-row"><span class="field-label">Artículo</span><span class="field-val">${escapeHtml(item.articulo)}</span></div>
+              <div class="field-row"><span class="field-label">Temporada</span><span class="field-val">${escapeHtml(item.temporada)}</span></div>
+            </div>
+            <div class="field-grid">
+              <div class="field-row"><span class="field-label">Depto</span><span class="field-val">${escapeHtml(item.depto)}</span></div>
+              <div class="field-row"><span class="field-label">Línea</span><span class="field-val">${escapeHtml(item.linea)}</span></div>
+            </div>
+            <div class="field-grid">
+              <div class="field-row"><span class="field-label">Marca</span><span class="field-val">${escapeHtml(item.marca)}</span></div>
+              <div class="field-row"><span class="field-label">Zona / Foto</span><span class="field-val">${escapeHtml(item.foto ? item.zona + ' · ' + item.foto : item.zona)}</span></div>
+            </div>
+            <div class="field-grid">
+              <div class="field-row"><span class="field-label">OBS1</span><span class="field-val">${escapeHtml(item.obs1)}</span></div>
+              <div class="field-row"><span class="field-label">OBS2</span><span class="field-val">${escapeHtml(item.obs2)}</span></div>
+            </div>
+            <div class="field-row">
+              <span class="field-label">Observaciones</span>
+              <span class="field-val ${stateClass === 'baja' ? 'text-green' : (stateClass === 'sube' ? 'text-amber' : '')}">${escapeHtml(item.observaciones)}</span>
+            </div>
+            <div class="field-row">
+              <span class="field-label">Block</span>
+              <span class="field-val">${escapeHtml(item.block)}</span>
+            </div>
+          </div>
+        </div>
+      `;
+
+      const modalBtn = document.getElementById('modal-add-label-btn');
+      modalBtn.addEventListener('click', () => {
+        addToLabelQueue(item.articulo, item.nombre, item.nuevo);
+        updateAddLabelButtonState(modalBtn, item.articulo);
+      });
+
+      detailSheet.classList.add('open');
+    }
+
+    // --- VISTA 2: BÚSQUEDA POR NOMBRE ---
+    function runNameSearch() {
+      const raw = nameInput.value;
+      btnClearName.style.display = raw.length > 0 ? 'block' : 'none';
+      const tokens = normalizeText(raw).split(/\s+/).filter(Boolean);
+
+      if (tokens.length === 0) {
+        nameMatches = [];
+        nameResultsEl.innerHTML = '';
+        nameSummary.innerHTML = '';
+        btnNameMore.classList.add('hidden');
+        nameEmptyMsg.classList.remove('hidden');
+        nameEmptyMsg.textContent = 'Escribe una o más palabras para buscar productos en toda la base.';
+        return;
+      }
+
+      nameMatches = productArray.filter(item =>
+        tokens.every(t => item._searchText.includes(t))
+      );
+      nameVisibleCount = 30;
+      renderNameResults();
+    }
+
+    function renderNameResults() {
+      if (nameMatches.length === 0) {
+        nameResultsEl.innerHTML = '';
+        nameSummary.innerHTML = '';
+        btnNameMore.classList.add('hidden');
+        nameEmptyMsg.classList.remove('hidden');
+        nameEmptyMsg.textContent = 'No se encontraron productos con esa búsqueda.';
+        return;
+      }
+
+      nameEmptyMsg.classList.add('hidden');
+      const slice = nameMatches.slice(0, nameVisibleCount);
+      nameSummary.innerHTML = `<div class="summary-badges"><span class="mini-stat">${nameMatches.length.toLocaleString('es-CL')} coincidencias</span></div>`;
+      nameResultsEl.innerHTML = slice.map(createProductRowHtml).join('');
+
+      if (nameVisibleCount < nameMatches.length) {
+        btnNameMore.classList.remove('hidden');
+        btnNameMore.textContent = `Cargar más (mostrando ${slice.length} de ${nameMatches.length})`;
+      } else {
+        btnNameMore.classList.add('hidden');
+      }
+    }
+
+    // --- VISTA 3: EXPLORADOR Y FILTROS ---
+    function fillSelect(selectId, values, defaultLabel, sortNumeric = false) {
+      const sel = document.getElementById(selectId);
+      const prevVal = sel.value;
+      const unique = Array.from(new Set(values.filter(v => v && v !== '-')));
+      if (sortNumeric) {
+        unique.sort((a, b) => {
+          const na = Number(a), nb = Number(b);
+          if (!isNaN(na) && !isNaN(nb)) return na - nb;
+          return a.localeCompare(b, 'es');
+        });
+      } else {
+        unique.sort((a, b) => a.localeCompare(b, 'es'));
+      }
+      sel.innerHTML = `<option value="">${defaultLabel}</option>` +
+        unique.map(v => `<option value="${escapeHtml(v)}">${escapeHtml(v)}</option>`).join('');
+      if (unique.includes(prevVal)) sel.value = prevVal;
+      else sel.value = '';
+    }
+
+    function populateFilterDropdowns() {
+      fillSelect('f-depto', productArray.map(i => i.depto), 'Todos');
+      updateLineaDropdown();
+      fillSelect('f-temporada', productArray.map(i => i.temporada), 'Todas');
+      fillSelect('f-marca', productArray.map(i => i.marca), 'Todas');
+      fillSelect('f-obs2', productArray.map(i => i.obs2), 'Todos', true);
+      fillSelect('f-zona', productArray.map(i => i.zona), 'Todas', true);
+      fillSelect('f-block', productArray.map(i => i.block), 'Todos');
+    }
+
+    function updateLineaDropdown() {
+      const chosenDepto = document.getElementById('f-depto').value;
+      const source = chosenDepto
+        ? productArray.filter(i => i.depto === chosenDepto)
+        : productArray;
+      fillSelect('f-linea', source.map(i => i.linea), 'Todas');
+      filterState.linea = document.getElementById('f-linea').value;
+    }
+
+    function applyFilters() {
+      filterState.depto = document.getElementById('f-depto').value;
+      filterState.linea = document.getElementById('f-linea').value;
+      filterState.temporada = document.getElementById('f-temporada').value;
+      filterState.marca = document.getElementById('f-marca').value;
+      filterState.obs2 = document.getElementById('f-obs2').value;
+      filterState.zona = document.getElementById('f-zona').value;
+      filterState.block = document.getElementById('f-block').value;
+      filterState.pmin = document.getElementById('f-pmin').value.trim();
+      filterState.pmax = document.getElementById('f-pmax').value.trim();
+      filterState.text = document.getElementById('f-text').value.trim();
+      filterState.sort = document.getElementById('f-sort').value;
+
+      const minP = filterState.pmin !== '' ? Number(filterState.pmin) : null;
+      const maxP = filterState.pmax !== '' ? Number(filterState.pmax) : null;
+      const tokens = normalizeText(filterState.text).split(/\s+/).filter(Boolean);
+
+      let list = productArray.filter(item => {
+        if (filterState.obs1 && item.obs1.toUpperCase() !== filterState.obs1) return false;
+        if (filterState.estado && item._state !== filterState.estado) return false;
+        if (filterState.foto === 'SI' && !item.foto) return false;
+        if (filterState.depto && item.depto !== filterState.depto) return false;
+        if (filterState.linea && item.linea !== filterState.linea) return false;
+        if (filterState.temporada && item.temporada !== filterState.temporada) return false;
+        if (filterState.marca && item.marca !== filterState.marca) return false;
+        if (filterState.obs2 && item.obs2 !== filterState.obs2) return false;
+        if (filterState.zona && item.zona !== filterState.zona) return false;
+        if (filterState.block && item.block !== filterState.block) return false;
+        if (minP !== null && (item._priceNum === null || item._priceNum < minP)) return false;
+        if (maxP !== null && (item._priceNum === null || item._priceNum > maxP)) return false;
+        if (tokens.length > 0 && !tokens.every(t => item._searchText.includes(t))) return false;
+        return true;
+      });
+
+      if (filterState.sort === 'price-asc') {
+        list.sort((a, b) => (a._priceNum ?? Infinity) - (b._priceNum ?? Infinity));
+      } else if (filterState.sort === 'price-desc') {
+        list.sort((a, b) => (b._priceNum ?? -Infinity) - (a._priceNum ?? -Infinity));
+      } else if (filterState.sort === 'name-asc') {
+        list.sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
+      } else if (filterState.sort === 'obs2-asc') {
+        list.sort((a, b) => {
+          const na = Number(a.obs2), nb = Number(b.obs2);
+          if (!isNaN(na) && !isNaN(nb) && na !== nb) return na - nb;
+          return a.block.localeCompare(b.block, 'es');
+        });
+      }
+
+      filteredResults = list;
+      filterVisibleCount = 30;
+      renderFilterResults();
+    }
+
+    function renderFilterResults() {
+      let bajan = 0, suben = 0, mantienen = 0;
+      filteredResults.forEach(i => {
+        if (i._state === 'baja') bajan++;
+        else if (i._state === 'sube') suben++;
+        else mantienen++;
+      });
+
+      filterSummary.innerHTML = `
+        <div class="summary-badges">
+          <span class="mini-stat">${filteredResults.length.toLocaleString('es-CL')} art.</span>
+          ${bajan > 0 ? `<span class="mini-stat baja">${bajan} bajan</span>` : ''}
+          ${suben > 0 ? `<span class="mini-stat sube">${suben} suben</span>` : ''}
+          ${mantienen > 0 ? `<span class="mini-stat">${mantienen} mantienen</span>` : ''}
+        </div>
+      `;
+
+      if (filteredResults.length === 0) {
+        filterResultsEl.innerHTML = '';
+        btnFilterMore.classList.add('hidden');
+        filterEmptyMsg.classList.remove('hidden');
+        return;
+      }
+
+      filterEmptyMsg.classList.add('hidden');
+      const slice = filteredResults.slice(0, filterVisibleCount);
+      filterResultsEl.innerHTML = slice.map(createProductRowHtml).join('');
+
+      if (filterVisibleCount < filteredResults.length) {
+        btnFilterMore.classList.remove('hidden');
+        btnFilterMore.textContent = `Cargar más (mostrando ${slice.length} de ${filteredResults.length})`;
+      } else {
+        btnFilterMore.classList.add('hidden');
+      }
+    }
+
+    function getActiveFilterSummaryText() {
+      const parts = [];
+      if (filterState.depto) parts.push(`Depto: ${filterState.depto}`);
+      if (filterState.linea) parts.push(`Línea: ${filterState.linea}`);
+      if (filterState.obs1) parts.push(`OBS1: ${filterState.obs1}`);
+      if (filterState.obs2) parts.push(`OBS2: ${filterState.obs2}`);
+      if (filterState.estado) parts.push(`Estado: ${filterState.estado.toUpperCase()}`);
+      if (filterState.temporada) parts.push(`Temp: ${filterState.temporada}`);
+      if (filterState.marca) parts.push(`Marca: ${filterState.marca}`);
+      if (filterState.zona) parts.push(`Zona: ${filterState.zona}`);
+      if (filterState.block) parts.push(`Block: ${filterState.block}`);
+      if (filterState.foto === 'SI') parts.push('Con FOTO');
+      if (filterState.pmin) parts.push(`Desde $${Number(filterState.pmin).toLocaleString('es-CL')}`);
+      if (filterState.pmax) parts.push(`Hasta $${Number(filterState.pmax).toLocaleString('es-CL')}`);
+      if (filterState.text) parts.push(`Texto: "${filterState.text}"`);
+      return parts.length > 0 ? parts.join(' | ') : 'Base completa (sin filtros)';
+    }
+
+    // --- EXPORTACIONES (PDF, JPG, EXCEL) ---
+    function exportFilteredPDF() {
+      if (filteredResults.length === 0) {
+        showToast('No hay resultados para exportar');
+        return;
+      }
+      if (!window.jspdf || !window.jspdf.jsPDF) {
+        showToast('Librería PDF no cargada (revisa tu conexión)');
+        return;
+      }
+      showToast('Generando PDF...');
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'letter' });
+      const nowStr = new Date().toLocaleString('es-CL');
+
+      doc.setFontSize(14);
+      doc.setTextColor(20, 20, 20);
+      doc.text('Listado de Precios ($ Nuevo)', 14, 14);
+
+      doc.setFontSize(9);
+      doc.setTextColor(90, 90, 90);
+      doc.text(`Generado: ${nowStr}  |  Total: ${filteredResults.length} artículos`, 14, 20);
+      const filterLine = doc.splitTextToSize(`Filtros: ${getActiveFilterSummaryText()}`, 250);
+      doc.text(filterLine, 14, 25);
+
+      const startY = 25 + (filterLine.length * 4) + 3;
+
+      const bodyRows = filteredResults.map(item => [
+        item.articulo,
+        item.nombre,
+        item.depto,
+        item.linea,
+        formatMoney(item.nuevo),
+        item.obs1,
+        item.obs2,
+        item.observaciones,
+        item.block
+      ]);
+
+      doc.autoTable({
+        startY,
+        head: [['Artículo', 'Nombre', 'Depto', 'Línea', '$ Nuevo', 'OBS1', 'OBS2', 'Observaciones', 'Block']],
+        body: bodyRows,
+        styles: { fontSize: 7.5, cellPadding: 2, overflow: 'linebreak' },
+        headStyles: { fillColor: [30, 41, 59], textColor: 255, fontStyle: 'bold' },
+        alternateRowStyles: { fillColor: [248, 250, 252] },
+        columnStyles: {
+          0: { cellWidth: 18 },
+          4: { halign: 'right', fontStyle: 'bold', cellWidth: 20 },
+          5: { cellWidth: 14, halign: 'center' },
+          6: { cellWidth: 14, halign: 'center' }
+        },
+        didDrawPage: (data) => {
+          const pageCount = doc.internal.getNumberOfPages();
+          doc.setFontSize(8);
+          doc.setTextColor(120);
+          doc.text(`Página ${data.pageNumber} de ${pageCount}`, doc.internal.pageSize.getWidth() - 32, doc.internal.pageSize.getHeight() - 8);
+        }
+      });
+
+      const dateTag = new Date().toISOString().slice(0, 10);
+      doc.save(`consulta_precio_${dateTag}.pdf`);
+      showToast('PDF descargado');
+    }
+
+    async function exportFilteredJPG() {
+      if (filteredResults.length === 0) {
+        showToast('No hay resultados para exportar');
+        return;
+      }
+      if (typeof html2canvas === 'undefined') {
+        showToast('Librería JPG no cargada (revisa tu conexión)');
+        return;
+      }
+
+      const btn = document.getElementById('btn-export-jpg');
+      btn.disabled = true;
+
+      const chunkSize = 25;
+      const totalPages = Math.ceil(filteredResults.length / chunkSize);
+
+      if (totalPages > 6) {
+        const proceed = confirm(`Son ${filteredResults.length} artículos (${totalPages} imágenes JPG). Para listas tan largas te conviene usar PDF. ¿Descargar las ${totalPages} imágenes igual?`);
+        if (!proceed) {
+          btn.disabled = false;
+          return;
+        }
+      }
+
+      const stage = document.getElementById('jpg-export-stage');
+      const nowStr = new Date().toLocaleString('es-CL');
+      const dateTag = new Date().toISOString().slice(0, 10);
+      const filterDesc = escapeHtml(getActiveFilterSummaryText());
+
+      try {
+        for (let p = 0; p < totalPages; p++) {
+          showToast(`Generando imagen ${p + 1} de ${totalPages}...`);
+          const chunk = filteredResults.slice(p * chunkSize, (p + 1) * chunkSize);
+
+          const rowsHtml = chunk.map((item, idx) => {
+            const bg = idx % 2 === 0 ? '#ffffff' : '#f8fafc';
+            const stateColor = item._state === 'baja' ? '#047857' : (item._state === 'sube' ? '#b45309' : '#4b5563');
+            return `
+              <tr style="background:${bg};border-bottom:1px solid #e5e7eb;">
+                <td style="padding:7px 8px;font-family:monospace;font-weight:700;">${escapeHtml(item.articulo)}</td>
+                <td style="padding:7px 8px;font-weight:600;">${escapeHtml(item.nombre)}</td>
+                <td style="padding:7px 8px;color:#374151;">${escapeHtml(item.depto)}<br><span style="font-size:11px;color:#6b7280;">${escapeHtml(item.linea)}</span></td>
+                <td style="padding:7px 8px;text-align:right;font-weight:800;font-size:15px;color:${stateColor};">${escapeHtml(formatMoney(item.nuevo))}</td>
+                <td style="padding:7px 8px;text-align:center;font-weight:600;">${escapeHtml(item.obs1)} / ${escapeHtml(item.obs2)}</td>
+                <td style="padding:7px 8px;font-weight:700;color:${stateColor};">${escapeHtml(item.observaciones)}</td>
+              </tr>
+            `;
+          }).join('');
+
+          stage.innerHTML = `
+            <div style="border-bottom:2px solid #1e293b;padding-bottom:10px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:flex-end;">
+              <div>
+                <div style="font-size:20px;font-weight:800;color:#0f172a;">Consulta Precio — Listado Filtrado</div>
+                <div style="font-size:12px;color:#475569;margin-top:3px;">${filterDesc}</div>
+              </div>
+              <div style="text-align:right;font-size:12px;color:#475569;">
+                <div>${nowStr}</div>
+                <div style="font-weight:700;color:#0f172a;">Total: ${filteredResults.length} art. · Pág. ${p + 1}/${totalPages}</div>
+              </div>
+            </div>
+            <table style="width:100%;border-collapse:collapse;font-size:12.5px;">
+              <thead>
+                <tr style="background:#1e293b;color:#ffffff;text-align:left;">
+                  <th style="padding:8px;">Artículo</th>
+                  <th style="padding:8px;">Nombre</th>
+                  <th style="padding:8px;">Depto / Línea</th>
+                  <th style="padding:8px;text-align:right;">$ Nuevo</th>
+                  <th style="padding:8px;text-align:center;">OBS1 / 2</th>
+                  <th style="padding:8px;">Estado</th>
+                </tr>
+              </thead>
+              <tbody>${rowsHtml}</tbody>
+            </table>
+          `;
+
+          const canvas = await html2canvas(stage, { scale: 2, backgroundColor: '#ffffff' });
+          const link = document.createElement('a');
+          link.download = totalPages === 1
+            ? `consulta_precio_${dateTag}.jpg`
+            : `consulta_precio_${dateTag}_pag${p + 1}.jpg`;
+          link.href = canvas.toDataURL('image/jpeg', 0.92);
+          link.click();
+
+          if (p < totalPages - 1) {
+            await new Promise(r => setTimeout(r, 350));
+          }
+        }
+        showToast(totalPages === 1 ? 'Imagen JPG descargada' : `${totalPages} imágenes JPG descargadas`);
+      } catch (err) {
+        showToast('Error al generar JPG');
+      } finally {
+        stage.innerHTML = '';
+        btn.disabled = false;
+      }
+    }
+
+    function exportFilteredExcel() {
+      if (filteredResults.length === 0) {
+        showToast('No hay resultados para exportar');
+        return;
+      }
+      const rows = filteredResults.map(item => ({
+        'ARTÍCULO': item.articulo,
+        'NOMBRE': item.nombre,
+        'DEPTO': item.depto,
+        'LÍNEA': item.linea,
+        'MARCA': item.marca,
+        'TEMPORADA': item.temporada,
+        '$ NUEVO': item._priceNum !== null ? item._priceNum : item.nuevo,
+        'OBS1': item.obs1,
+        'OBS2': item.obs2,
+        'OBSERVACIONES': item.observaciones,
+        'FOTO': item.foto,
+        'BLOCK': item.block,
+        'ZONA': item.zona
+      }));
+      const ws = XLSX.utils.json_to_sheet(rows);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Filtrado');
+      const dateTag = new Date().toISOString().slice(0, 10);
+      XLSX.writeFile(wb, `consulta_precio_${dateTag}.xlsx`);
+      showToast('Excel descargado');
+    }
+
+    // --- VISTA 4: POR ETIQUETAR (CÓDIGOS DE BARRAS DIGITALES) ---
+    function loadLabelQueue() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(LABELS_STORAGE_KEY) || '[]');
+        labelQueue = Array.isArray(saved) ? saved : [];
+      } catch (e) {
+        labelQueue = [];
+      }
+      updateLabelBadge();
+    }
+
+    function saveLabelQueue() {
+      try {
+        localStorage.setItem(LABELS_STORAGE_KEY, JSON.stringify(labelQueue));
+      } catch (e) {}
+      updateLabelBadge();
+    }
+
+    function updateLabelBadge() {
+      const count = labelQueue.length;
+      labelTabBadge.textContent = count;
+      labelTabBadge.classList.toggle('show', count > 0);
+    }
+
+    function updateAddLabelButtonState(btn, code) {
+      if (!btn) return;
+      const exists = labelQueue.some(x => x.code === code);
+      btn.classList.toggle('added', exists);
+      btn.innerHTML = exists
+        ? 'En lista ✓'
+        : `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg> Por etiquetar`;
+    }
+
+    function addToLabelQueue(fullCode, nombre, nuevo) {
+      const clean = String(fullCode || '').replace(/\D/g, '');
+      if (!clean) return;
+      if (labelQueue.some(x => x.code === clean)) {
+        showToast('Este código ya está en Por etiquetar');
+        return;
+      }
+      labelQueue.unshift({
+        id: Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        code: clean,
+        nombre: nombre || '-',
+        nuevo: nuevo || ''
+      });
+      saveLabelQueue();
+      showToast(`Agregado a Por etiquetar (${clean})`);
+    }
+
+    function renderBarcodeIntoSvg(svgEl, codeText, options = {}) {
+      if (!svgEl || typeof JsBarcode === 'undefined') return;
+      try {
+        JsBarcode(svgEl, String(codeText), {
+          format: 'CODE128',
+          lineColor: '#000000',
+          background: '#ffffff',
+          width: options.width || 2.3,
+          height: options.height || 72,
+          margin: options.margin || 10,
+          displayValue: false
+        });
+      } catch (e) {}
+    }
+
+    function renderLabelQueue() {
+      barcodeListEl.classList.toggle('selection-mode', isLabelSelectMode);
+      btnToggleSelectMode.classList.toggle('active', isLabelSelectMode);
+      btnToggleSelectMode.textContent = isLabelSelectMode ? 'Listo' : 'Seleccionar';
+      selectActionBar.classList.toggle('show', isLabelSelectMode && labelQueue.length > 0);
+      btnDeleteSelected.textContent = `Eliminar (${selectedLabelIds.size})`;
+
+      if (labelQueue.length === 0) {
+        barcodeListEl.innerHTML = '';
+        labelsEmptyMsg.classList.remove('hidden');
+        isLabelSelectMode = false;
+        selectActionBar.classList.remove('show');
+        return;
+      }
+
+      labelsEmptyMsg.classList.add('hidden');
+      barcodeListEl.innerHTML = labelQueue.map(entry => {
+        const isSel = selectedLabelIds.has(entry.id);
+        return `
+          <div class="barcode-card ${isSel ? 'selected' : ''}" data-id="${escapeHtml(entry.id)}">
+            <div class="bc-top-row">
+              <div style="display:flex;align-items:center;gap:8px;">
+                <input type="checkbox" class="bc-checkbox" ${isSel ? 'checked' : ''} data-id="${escapeHtml(entry.id)}">
+                <span class="bc-price-tag">${escapeHtml(formatMoney(entry.nuevo))}</span>
+              </div>
+              <button class="bc-del-btn" data-del-id="${escapeHtml(entry.id)}">Eliminar</button>
+            </div>
+            <div class="bc-svg-wrap">
+              <svg class="bc-svg" data-code="${escapeHtml(entry.code)}"></svg>
+            </div>
+            <div class="bc-code-text">${escapeHtml(entry.code)}</div>
+            <div class="bc-name-text">${escapeHtml(entry.nombre)}</div>
+          </div>
+        `;
+      }).join('');
+
+      barcodeListEl.querySelectorAll('.bc-svg').forEach(svg => {
+        renderBarcodeIntoSvg(svg, svg.dataset.code, { width: 2.4, height: 74, margin: 10 });
+      });
+    }
+
+    // Modo Pistola
+    function openGunMode() {
+      if (labelQueue.length === 0) {
+        showToast('No hay códigos en la lista');
+        return;
+      }
+      gunIndex = 0;
+      renderGunView();
+      gunModal.classList.add('open');
+    }
+
+    function renderGunView() {
+      if (labelQueue.length === 0) {
+        gunModal.classList.remove('open');
+        renderLabelQueue();
+        return;
+      }
+      if (gunIndex >= labelQueue.length) gunIndex = labelQueue.length - 1;
+      if (gunIndex < 0) gunIndex = 0;
+
+      const entry = labelQueue[gunIndex];
+      document.getElementById('gun-counter').textContent = `${gunIndex + 1} / ${labelQueue.length}`;
+      document.getElementById('gun-price').textContent = formatMoney(entry.nuevo);
+      document.getElementById('gun-code').textContent = entry.code;
+      document.getElementById('gun-name').textContent = entry.nombre;
+
+      const svgEl = document.getElementById('gun-barcode-svg');
+      renderBarcodeIntoSvg(svgEl, entry.code, { width: 2.8, height: 110, margin: 14 });
+
+      document.getElementById('btn-gun-prev').disabled = gunIndex === 0;
+      document.getElementById('btn-gun-next').disabled = gunIndex >= labelQueue.length - 1;
+    }
+
+    // --- PUBLICACIÓN DIRECTA A GITHUB API (MODO ADMIN) ---
     function loadAdminConfig() {
       try {
         const cfg = JSON.parse(localStorage.getItem(ADMIN_CFG_KEY) || '{}');
@@ -1532,7 +2938,6 @@
     async function githubPutFile(owner, repo, path, base64Content, message, token, sha = null) {
       const body = { message, content: base64Content };
       if (sha) body.sha = sha;
-
       const res = await fetch(`https://api.github.com/repos/${owner}/${repo}/contents/${encodeURIComponent(path)}`, {
         method: 'PUT',
         headers: {
@@ -1542,13 +2947,281 @@
         },
         body: JSON.stringify(body)
       });
-
       if (!res.ok) {
         const errData = await res.json().catch(() => ({}));
         throw new Error(errData.message || `Error HTTP ${res.status}`);
       }
       return await res.json();
     }
+
+    // --- EVENTOS UI ---
+    document.querySelectorAll('.nav-tab').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    codeInput.addEventListener('input', (e) => lookupProduct(e.target.value));
+    btnClear.addEventListener('click', () => {
+      codeInput.value = '';
+      lookupProduct('');
+      codeInput.focus();
+    });
+
+    btnAddToLabels.addEventListener('click', () => {
+      if (!currentScannedItem || !currentScannedFullCode) return;
+      addToLabelQueue(currentScannedFullCode, currentScannedItem.nombre, currentScannedItem.nuevo);
+      updateAddLabelButtonState(btnAddToLabels, currentScannedFullCode);
+    });
+
+    btnScan.addEventListener('click', startScanner);
+    btnCloseCam.addEventListener('click', stopScanner);
+    btnZoomToggle.addEventListener('click', async () => {
+      const nextZoom = currentZoom >= 2.2 ? 1.0 : (currentZoom >= 1.6 ? 2.4 : 1.8);
+      currentZoom = nextZoom;
+      if (nativeStream) {
+        const track = nativeStream.getVideoTracks()[0];
+        await applyCameraZoom(track, nextZoom);
+      }
+    });
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden && isScanning) stopScanner();
+    });
+
+    // Eventos Búsqueda por Nombre
+    nameInput.addEventListener('input', runNameSearch);
+    btnClearName.addEventListener('click', () => {
+      nameInput.value = '';
+      runNameSearch();
+      nameInput.focus();
+    });
+    btnNameMore.addEventListener('click', () => {
+      nameVisibleCount += 30;
+      renderNameResults();
+    });
+    nameResultsEl.addEventListener('click', (e) => {
+      const card = e.target.closest('.product-row-card');
+      if (card) openDetailModal(card.dataset.code);
+    });
+
+    // Eventos Filtros
+    document.querySelectorAll('.chip-btn').forEach(chip => {
+      chip.addEventListener('click', () => {
+        const type = chip.dataset.filter;
+        const val = chip.dataset.val;
+        if (filterState[type] === val) {
+          filterState[type] = '';
+          chip.classList.remove('active', 'baja', 'sube');
+        } else {
+          document.querySelectorAll(`.chip-btn[data-filter="${type}"]`).forEach(c => c.classList.remove('active', 'baja', 'sube'));
+          filterState[type] = val;
+          chip.classList.add('active');
+          if (val === 'baja') chip.classList.add('baja');
+          if (val === 'sube') chip.classList.add('sube');
+        }
+        applyFilters();
+      });
+    });
+
+    document.getElementById('f-depto').addEventListener('change', () => {
+      updateLineaDropdown();
+      applyFilters();
+    });
+
+    ['f-linea', 'f-temporada', 'f-marca', 'f-obs2', 'f-zona', 'f-block', 'f-sort'].forEach(id => {
+      document.getElementById(id).addEventListener('change', applyFilters);
+    });
+    ['f-pmin', 'f-pmax', 'f-text'].forEach(id => {
+      document.getElementById(id).addEventListener('input', applyFilters);
+    });
+
+    document.getElementById('btn-reset-filters').addEventListener('click', () => {
+      filterState = {
+        obs1: '', estado: '', foto: '', depto: '', linea: '',
+        temporada: '', marca: '', obs2: '', zona: '', block: '',
+        pmin: '', pmax: '', text: '', sort: 'default'
+      };
+      document.querySelectorAll('.chip-btn').forEach(c => c.classList.remove('active', 'baja', 'sube'));
+      ['f-depto', 'f-linea', 'f-temporada', 'f-marca', 'f-obs2', 'f-zona', 'f-block', 'f-pmin', 'f-pmax', 'f-text'].forEach(id => {
+        document.getElementById(id).value = '';
+      });
+      document.getElementById('f-sort').value = 'default';
+      updateLineaDropdown();
+      applyFilters();
+    });
+
+    btnFilterMore.addEventListener('click', () => {
+      filterVisibleCount += 30;
+      renderFilterResults();
+    });
+    filterResultsEl.addEventListener('click', (e) => {
+      const card = e.target.closest('.product-row-card');
+      if (card) openDetailModal(card.dataset.code);
+    });
+
+    document.getElementById('btn-export-pdf').addEventListener('click', exportFilteredPDF);
+    document.getElementById('btn-export-jpg').addEventListener('click', exportFilteredJPG);
+    document.getElementById('btn-export-xlsx').addEventListener('click', exportFilteredExcel);
+
+    // Eventos Por Etiquetar
+    document.getElementById('btn-gun-mode').addEventListener('click', openGunMode);
+    document.getElementById('btn-close-gun').addEventListener('click', () => {
+      gunModal.classList.remove('open');
+      renderLabelQueue();
+    });
+    document.getElementById('btn-gun-prev').addEventListener('click', () => {
+      if (gunIndex > 0) { gunIndex--; renderGunView(); }
+    });
+    document.getElementById('btn-gun-next').addEventListener('click', () => {
+      if (gunIndex < labelQueue.length - 1) { gunIndex++; renderGunView(); }
+    });
+    document.getElementById('btn-gun-del-next').addEventListener('click', () => {
+      if (labelQueue.length === 0) return;
+      labelQueue.splice(gunIndex, 1);
+      saveLabelQueue();
+      renderGunView();
+    });
+
+    btnToggleSelectMode.addEventListener('click', () => {
+      isLabelSelectMode = !isLabelSelectMode;
+      selectedLabelIds.clear();
+      renderLabelQueue();
+    });
+
+    document.getElementById('btn-select-all-labels').addEventListener('click', () => {
+      if (selectedLabelIds.size === labelQueue.length) {
+        selectedLabelIds.clear();
+      } else {
+        labelQueue.forEach(x => selectedLabelIds.add(x.id));
+      }
+      renderLabelQueue();
+    });
+
+    btnDeleteSelected.addEventListener('click', () => {
+      if (selectedLabelIds.size === 0) return;
+      if (!confirm(`¿Eliminar los ${selectedLabelIds.size} códigos seleccionados?`)) return;
+      labelQueue = labelQueue.filter(x => !selectedLabelIds.has(x.id));
+      selectedLabelIds.clear();
+      isLabelSelectMode = false;
+      saveLabelQueue();
+      renderLabelQueue();
+      showToast('Códigos seleccionados eliminados');
+    });
+
+    document.getElementById('btn-clear-all-labels').addEventListener('click', () => {
+      if (labelQueue.length === 0) return;
+      if (!confirm(`¿Seguro que quieres borrar los ${labelQueue.length} códigos de la lista?`)) return;
+      labelQueue = [];
+      selectedLabelIds.clear();
+      isLabelSelectMode = false;
+      saveLabelQueue();
+      renderLabelQueue();
+      showToast('Lista vaciada');
+    });
+
+    barcodeListEl.addEventListener('click', (e) => {
+      const delBtn = e.target.closest('.bc-del-btn');
+      if (delBtn) {
+        const id = delBtn.dataset.delId;
+        labelQueue = labelQueue.filter(x => x.id !== id);
+        selectedLabelIds.delete(id);
+        saveLabelQueue();
+        renderLabelQueue();
+        return;
+      }
+      if (isLabelSelectMode) {
+        const card = e.target.closest('.barcode-card');
+        if (card) {
+          const id = card.dataset.id;
+          if (selectedLabelIds.has(id)) selectedLabelIds.delete(id);
+          else selectedLabelIds.add(id);
+          renderLabelQueue();
+        }
+      }
+    });
+
+    // Modal detalle
+    document.getElementById('btn-close-detail').addEventListener('click', () => {
+      detailSheet.classList.remove('open');
+    });
+    detailSheet.addEventListener('click', (e) => {
+      if (e.target === detailSheet) detailSheet.classList.remove('open');
+    });
+
+    // Gestión de Base y Admin
+    btnQuickSync.addEventListener('click', () => syncFromCloud(true));
+    document.getElementById('btn-welcome-download').addEventListener('click', () => syncFromCloud(true));
+    document.getElementById('btn-welcome-local').addEventListener('click', () => {
+      localUploadMode = 'replace';
+      fileInput.click();
+    });
+
+    document.getElementById('btn-open-menu').addEventListener('click', () => {
+      loadAdminConfig();
+      baseSheet.classList.add('open');
+    });
+    document.getElementById('btn-close-sheet').addEventListener('click', () => {
+      baseSheet.classList.remove('open');
+    });
+    baseSheet.addEventListener('click', (e) => {
+      if (e.target === baseSheet) baseSheet.classList.remove('open');
+    });
+
+    document.getElementById('opt-cloud-sync').addEventListener('click', () => {
+      baseSheet.classList.remove('open');
+      syncFromCloud(true);
+    });
+    document.getElementById('opt-local-replace').addEventListener('click', () => {
+      localUploadMode = 'replace';
+      baseSheet.classList.remove('open');
+      fileInput.click();
+    });
+    document.getElementById('opt-local-patch').addEventListener('click', () => {
+      localUploadMode = 'patch';
+      baseSheet.classList.remove('open');
+      fileInput.click();
+    });
+    document.getElementById('opt-toggle-admin').addEventListener('click', () => {
+      adminPanel.classList.toggle('open');
+    });
+    document.getElementById('btn-admin-select-files').addEventListener('click', () => {
+      adminFileInput.click();
+    });
+    document.getElementById('btn-admin-logout').addEventListener('click', () => {
+      localStorage.removeItem(ADMIN_CFG_KEY);
+      document.getElementById('gh-token').value = '';
+      adminLog.textContent = 'Credenciales eliminadas de este teléfono.';
+    });
+    document.getElementById('opt-clear-db').addEventListener('click', () => {
+      productMap.clear();
+      productArray = [];
+      localStorage.removeItem(STORAGE_KEY);
+      localStorage.removeItem(STORAGE_META_KEY);
+      localStorage.removeItem(STORAGE_SIG_KEY);
+      dbStatus.textContent = 'Sin base cargada';
+      baseSheet.classList.remove('open');
+      updateScreenVisibility();
+    });
+
+    fileInput.addEventListener('change', async (e) => {
+      const files = Array.from(e.target.files || []);
+      if (files.length === 0) return;
+
+      const workingMap = localUploadMode === 'replace' ? new Map() : new Map(productMap);
+      for (const file of files) {
+        const buffer = await file.arrayBuffer();
+        mergeWorkbookIntoMap(buffer, workingMap);
+      }
+
+      productMap = workingMap;
+      const now = new Date().toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit' });
+      if (localUploadMode === 'replace') {
+        activePatchesCount = 0;
+        saveCacheAndStatus(`${files.length} base local · Hoy ${now}`);
+      } else {
+        activePatchesCount += files.length;
+        saveCacheAndStatus(`Base + ${activePatchesCount} parche · Hoy ${now}`);
+      }
+      fileInput.value = '';
+    });
 
     adminFileInput.addEventListener('change', async (e) => {
       const files = Array.from(e.target.files || []);
@@ -1571,32 +3244,20 @@
 
       try {
         const uploadedNames = [];
-
         for (let i = 0; i < files.length; i++) {
           const file = files[i];
           const safeName = file.name.replace(/\s+/g, '_');
           adminLog.textContent = `Subiendo ${safeName} (${i + 1}/${files.length})...`;
-
           const buffer = await file.arrayBuffer();
           const b64 = arrayBufferToBase64(buffer);
           const existing = await githubGetFile(owner, repo, safeName, token);
-
-          await githubPutFile(
-            owner,
-            repo,
-            safeName,
-            b64,
-            `Actualiza planilla ${safeName}`,
-            token,
-            existing ? existing.sha : null
-          );
+          await githubPutFile(owner, repo, safeName, b64, `Actualiza planilla ${safeName}`, token, existing ? existing.sha : null);
           uploadedNames.push(safeName);
         }
 
         adminLog.textContent = 'Actualizando índice bases.json...';
         const manifestFile = await githubGetFile(owner, repo, 'bases.json', token);
         let currentManifest = { bases: [], parches: [] };
-
         if (manifestFile && manifestFile.content) {
           try {
             currentManifest = JSON.parse(atob(manifestFile.content.replace(/\n/g, '')));
@@ -1608,22 +3269,12 @@
           currentManifest.parches = [];
         } else {
           const prevPatches = Array.isArray(currentManifest.parches) ? currentManifest.parches : [];
-          const mergedPatches = [...prevPatches.filter(n => !uploadedNames.includes(n)), ...uploadedNames];
-          currentManifest.parches = mergedPatches;
+          currentManifest.parches = [...prevPatches.filter(n => !uploadedNames.includes(n)), ...uploadedNames];
         }
 
         const manifestJsonStr = JSON.stringify(currentManifest, null, 2);
         const manifestB64 = btoa(unescape(encodeURIComponent(manifestJsonStr)));
-
-        await githubPutFile(
-          owner,
-          repo,
-          'bases.json',
-          manifestB64,
-          `Actualiza bases.json (${pubType})`,
-          token,
-          manifestFile ? manifestFile.sha : null
-        );
+        await githubPutFile(owner, repo, 'bases.json', manifestB64, `Actualiza bases.json (${pubType})`, token, manifestFile ? manifestFile.sha : null);
 
         adminLog.textContent = '¡Publicado con éxito! En ~30 segundos estará disponible para todos los usuarios.';
       } catch (err) {
@@ -1634,106 +3285,10 @@
       }
     });
 
-    // Eventos UI
-    codeInput.addEventListener('input', (e) => lookupProduct(e.target.value));
-    btnClear.addEventListener('click', () => {
-      codeInput.value = '';
-      lookupProduct('');
-      codeInput.focus();
-    });
-
-    btnScan.addEventListener('click', startScanner);
-    btnCloseCam.addEventListener('click', stopScanner);
-    document.addEventListener('visibilitychange', () => {
-      if (document.hidden && isScanning) stopScanner();
-    });
-
-    btnQuickSync.addEventListener('click', () => syncFromCloud(true));
-    document.getElementById('btn-welcome-download').addEventListener('click', () => syncFromCloud(true));
-    document.getElementById('btn-welcome-local').addEventListener('click', () => {
-      localUploadMode = 'replace';
-      fileInput.click();
-    });
-
-    document.getElementById('btn-open-menu').addEventListener('click', () => {
-      loadAdminConfig();
-      baseSheet.classList.add('open');
-    });
-
-    document.getElementById('btn-close-sheet').addEventListener('click', () => {
-      baseSheet.classList.remove('open');
-    });
-
-    document.getElementById('opt-cloud-sync').addEventListener('click', () => {
-      baseSheet.classList.remove('open');
-      syncFromCloud(true);
-    });
-
-    document.getElementById('opt-local-replace').addEventListener('click', () => {
-      localUploadMode = 'replace';
-      baseSheet.classList.remove('open');
-      fileInput.click();
-    });
-
-    document.getElementById('opt-local-patch').addEventListener('click', () => {
-      localUploadMode = 'patch';
-      baseSheet.classList.remove('open');
-      fileInput.click();
-    });
-
-    document.getElementById('opt-toggle-admin').addEventListener('click', () => {
-      adminPanel.classList.toggle('open');
-    });
-
-    document.getElementById('btn-admin-select-files').addEventListener('click', () => {
-      adminFileInput.click();
-    });
-
-    document.getElementById('btn-admin-logout').addEventListener('click', () => {
-      localStorage.removeItem(ADMIN_CFG_KEY);
-      document.getElementById('gh-token').value = '';
-      adminLog.textContent = 'Credenciales eliminadas de este teléfono.';
-    });
-
-    document.getElementById('opt-clear-db').addEventListener('click', () => {
-      productMap.clear();
-      localStorage.removeItem(STORAGE_KEY);
-      localStorage.removeItem(STORAGE_META_KEY);
-      localStorage.removeItem(STORAGE_SIG_KEY);
-      dbStatus.textContent = 'Sin base cargada';
-      baseSheet.classList.remove('open');
-      updateScreenVisibility();
-    });
-
-    fileInput.addEventListener('change', async (e) => {
-      const files = Array.from(e.target.files || []);
-      if (files.length === 0) return;
-
-      const workingMap = localUploadMode === 'replace' ? new Map() : new Map(productMap);
-      for (const file of files) {
-        const buffer = await file.arrayBuffer();
-        mergeWorkbookIntoMap(buffer, workingMap);
-      }
-
-      productMap = workingMap;
-      const now = new Date().toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit' });
-
-      if (localUploadMode === 'replace') {
-        activePatchesCount = 0;
-        saveCacheAndStatus(`${files.length} base local · Hoy ${now}`);
-      } else {
-        activePatchesCount += files.length;
-        saveCacheAndStatus(`Base + ${activePatchesCount} parche · Hoy ${now}`);
-      }
-      fileInput.value = '';
-    });
-
+    // Service Worker
     updateBanner.addEventListener('click', () => {
-      if (waitingWorker) {
-        waitingWorker.postMessage({ type: 'SKIP_WAITING' });
-      } else {
-        window.location.reload();
-      }
+      if (waitingWorker) waitingWorker.postMessage({ type: 'SKIP_WAITING' });
+      else window.location.reload();
     });
 
     if ('serviceWorker' in navigator) {
@@ -1762,6 +3317,21 @@
           window.location.reload();
         }
       });
+    }
+
+    function initApp() {
+      loadLabelQueue();
+      const cached = localStorage.getItem(STORAGE_KEY);
+      const cachedMeta = localStorage.getItem(STORAGE_META_KEY);
+      if (cached) {
+        try {
+          productMap = new Map(JSON.parse(cached));
+          dbStatus.textContent = cachedMeta || `${productMap.size.toLocaleString('es-CL')} art.`;
+          rebuildDerivedData();
+        } catch (e) {}
+      }
+      updateScreenVisibility();
+      syncFromCloud(false);
     }
 
     initApp();

@@ -1,7 +1,7 @@
 {
   "name": "Consulta Precio",
   "short_name": "Consulta Precio",
-  "description": "Consulta rápida de precios por código o escáner lineal",
+  "description": "Consulta rápida de precios por código, nombre, filtros y escáner lineal",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#121212",

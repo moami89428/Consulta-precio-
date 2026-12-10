@@ -1,8 +1,6 @@
 {
   "bases": [
-    "20261201_Visual_Navidad_Verano.xlsx"
+    "visual.xlsx"
   ],
-  "parches": [
-    "20261201_Visual_TT.xlsx"
-  ]
+  "parches": []
 }

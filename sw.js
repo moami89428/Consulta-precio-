@@ -1,4 +1,4 @@
-const CACHE_NAME = 'consulta-precio-v8';
+const CACHE_NAME = 'consulta-precio-v9';
 const STATIC_ASSETS = [
   './',
   './index.html',

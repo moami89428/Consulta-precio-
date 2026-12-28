@@ -391,15 +391,28 @@
       justify-content: space-between;
       align-items: center;
     }
-    .zoom-badge {
+    .scanner-controls-left {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .zoom-badge, .torch-btn {
       background: #262626;
       color: #d1d5db;
       border: 1px solid #3f3f46;
       border-radius: 6px;
-      padding: 3px 8px;
+      padding: 4px 9px;
       font-size: 11px;
       font-weight: 600;
       cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .torch-btn.active {
+      background: rgba(245, 158, 11, 0.22);
+      border-color: var(--amber);
+      color: #fcd34d;
     }
     .close-cam-btn {
       background: #333;
@@ -1307,7 +1320,10 @@
           </div>
         </div>
         <div class="scanner-hint">
-          <button class="zoom-badge" id="btn-zoom-toggle">Zoom 1.8x</button>
+          <div class="scanner-controls-left">
+            <button class="zoom-badge" id="btn-zoom-toggle">Zoom 1.8x</button>
+            <button class="torch-btn hidden" id="btn-torch-toggle" aria-label="Linterna">Linterna</button>
+          </div>
           <button class="close-cam-btn" id="btn-close-cam">Cerrar</button>
         </div>
       </div>
@@ -1709,6 +1725,9 @@
     let scanLoopId = null;
     let isScanning = false;
     let currentZoom = 1.8;
+    let usingDigitalZoom = false;
+    let torchEnabled = false;
+    let wasmDetectorClass = null;
     let localUploadMode = 'replace';
     let activePatchesCount = 0;
     let waitingWorker = null;
@@ -1729,6 +1748,7 @@
     const btnScan = document.getElementById('btn-scan');
     const btnCloseCam = document.getElementById('btn-close-cam');
     const btnZoomToggle = document.getElementById('btn-zoom-toggle');
+    const btnTorchToggle = document.getElementById('btn-torch-toggle');
     const scannerWrapper = document.getElementById('scanner-wrapper');
     const nativeVideo = document.getElementById('native-video');
     const readerDiv = document.getElementById('reader');
@@ -2131,20 +2151,105 @@
       document.getElementById('res-block').textContent = item.block;
     }
 
-    async function applyCameraZoom(track, desiredZoom) {
-      if (!track || !track.getCapabilities) return;
+    async function getBarcodeDetectorEngine() {
+      const wantedLinear = ['code_128', 'ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_39', 'itf'];
+
+      // 1. Motor nativo (Android Chrome / Edge): prioridad absoluta, sin impacto
+      if ('BarcodeDetector' in window) {
+        try {
+          const supported = await window.BarcodeDetector.getSupportedFormats();
+          const formats = wantedLinear.filter(f => supported.includes(f));
+          if (formats.length > 0) {
+            return { detector: new window.BarcodeDetector({ formats }), isNative: true };
+          }
+        } catch (e) {}
+      }
+
+      // 2. Motor rápido WebAssembly para iPhone / Safari (se carga solo si no hay nativo)
       try {
-        const caps = track.getCapabilities();
-        if (caps.zoom) {
-          const clamped = Math.min(Math.max(desiredZoom, caps.zoom.min), caps.zoom.max);
-          await track.applyConstraints({ advanced: [{ zoom: clamped }] });
-          currentZoom = clamped;
-          btnZoomToggle.textContent = `Zoom ${clamped.toFixed(1)}x`;
-        } else {
-          nativeVideo.style.transform = `scale(${desiredZoom})`;
-          btnZoomToggle.textContent = `Zoom ${desiredZoom.toFixed(1)}x`;
+        if (!wasmDetectorClass) {
+          const urls = [
+            'https://cdn.jsdelivr.net/npm/barcode-detector@2/dist/es/ponyfill.min.js',
+            'https://unpkg.com/barcode-detector@2/dist/es/ponyfill.min.js'
+          ];
+          for (const url of urls) {
+            try {
+              const mod = await import(url);
+              if (mod && mod.BarcodeDetector) {
+                wasmDetectorClass = mod.BarcodeDetector;
+                break;
+              }
+            } catch (e) {}
+          }
+        }
+        if (wasmDetectorClass) {
+          return { detector: new wasmDetectorClass({ formats: wantedLinear }), isNative: false };
         }
       } catch (e) {}
+
+      return null;
+    }
+
+    function updateTorchUI() {
+      btnTorchToggle.classList.toggle('active', torchEnabled);
+      btnTorchToggle.textContent = torchEnabled ? 'Linterna ON' : 'Linterna';
+    }
+
+    function setupTorchCapability(track) {
+      torchEnabled = false;
+      updateTorchUI();
+      if (!track || !track.getCapabilities) {
+        btnTorchToggle.classList.add('hidden');
+        return;
+      }
+      try {
+        const caps = track.getCapabilities();
+        if (caps && caps.torch) {
+          btnTorchToggle.classList.remove('hidden');
+        } else {
+          btnTorchToggle.classList.add('hidden');
+        }
+      } catch (e) {
+        btnTorchToggle.classList.add('hidden');
+      }
+    }
+
+    async function toggleTorch() {
+      let track = null;
+      if (nativeStream) {
+        track = nativeStream.getVideoTracks()[0];
+      }
+      if (!track) return;
+      try {
+        const nextState = !torchEnabled;
+        await track.applyConstraints({ advanced: [{ torch: nextState }] });
+        torchEnabled = nextState;
+        updateTorchUI();
+      } catch (e) {
+        showToast('Tu navegador no permitió activar la linterna');
+      }
+    }
+
+    async function applyCameraZoom(track, desiredZoom) {
+      usingDigitalZoom = false;
+      if (track && track.getCapabilities) {
+        try {
+          const caps = track.getCapabilities();
+          if (caps && caps.zoom) {
+            const clamped = Math.min(Math.max(desiredZoom, caps.zoom.min), caps.zoom.max);
+            await track.applyConstraints({ advanced: [{ zoom: clamped }] });
+            nativeVideo.style.transform = '';
+            currentZoom = clamped;
+            btnZoomToggle.textContent = `Zoom ${clamped.toFixed(1)}x`;
+            return;
+          }
+        } catch (e) {}
+      }
+      // Respaldo zoom digital (útil en iPhone cuando Safari no expone zoom óptico)
+      usingDigitalZoom = true;
+      currentZoom = desiredZoom;
+      nativeVideo.style.transform = desiredZoom > 1 ? `scale(${desiredZoom})` : '';
+      btnZoomToggle.textContent = `Zoom ${desiredZoom.toFixed(1)}x`;
     }
 
     function handleScannedCode(rawText) {
@@ -2172,70 +2277,85 @@
       scannerWrapper.style.display = 'block';
       btnScan.classList.add('active');
       currentZoom = 1.8;
+      torchEnabled = false;
+      btnTorchToggle.classList.add('hidden');
+      updateTorchUI();
 
-      if ('BarcodeDetector' in window) {
+      const engine = await getBarcodeDetectorEngine();
+
+      if (engine && engine.detector) {
         try {
-          const supported = await BarcodeDetector.getSupportedFormats();
-          const wantedLinear = ['code_128', 'ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_39', 'itf'];
-          const formats = wantedLinear.filter(f => supported.includes(f));
+          const { detector, isNative } = engine;
+          nativeStream = await navigator.mediaDevices.getUserMedia({
+            video: {
+              facingMode: { ideal: 'environment' },
+              width: { ideal: 1920 },
+              height: { ideal: 1080 },
+              focusMode: { ideal: 'continuous' }
+            },
+            audio: false
+          });
 
-          if (formats.length > 0) {
-            const detector = new BarcodeDetector({ formats });
-            nativeStream = await navigator.mediaDevices.getUserMedia({
-              video: {
-                facingMode: { ideal: 'environment' },
-                width: { ideal: 1920 },
-                height: { ideal: 1080 },
-                focusMode: { ideal: 'continuous' }
-              },
-              audio: false
-            });
+          const track = nativeStream.getVideoTracks()[0];
+          await applyCameraZoom(track, currentZoom);
+          setupTorchCapability(track);
 
-            const track = nativeStream.getVideoTracks()[0];
-            await applyCameraZoom(track, currentZoom);
+          nativeVideo.srcObject = nativeStream;
+          nativeVideo.style.display = 'block';
+          readerDiv.style.display = 'none';
+          scanGuide.style.display = 'flex';
+          await nativeVideo.play();
+          isScanning = true;
 
-            nativeVideo.srcObject = nativeStream;
-            nativeVideo.style.display = 'block';
-            readerDiv.style.display = 'none';
-            scanGuide.style.display = 'flex';
-            await nativeVideo.play();
-            isScanning = true;
+          const cropCanvas = document.createElement('canvas');
+          const cropCtx = cropCanvas.getContext('2d', { willReadFrequently: true });
+          const minIntervalMs = isNative ? 0 : 60;
+          let lastScanTs = 0;
 
-            const cropCanvas = document.createElement('canvas');
-            const cropCtx = cropCanvas.getContext('2d', { willReadFrequently: true });
+          const detectFrame = async (ts) => {
+            if (!isScanning) return;
+            if (minIntervalMs > 0 && ts - lastScanTs < minIntervalMs) {
+              scanLoopId = requestAnimationFrame(detectFrame);
+              return;
+            }
+            lastScanTs = ts;
 
-            const detectFrame = async () => {
-              if (!isScanning) return;
-              try {
-                if (nativeVideo.readyState >= 2 && nativeVideo.videoWidth > 0) {
-                  const vw = nativeVideo.videoWidth;
-                  const vh = nativeVideo.videoHeight;
-                  const cropW = Math.floor(vw * 0.85);
-                  const cropH = Math.floor(vh * 0.36);
-                  const sx = Math.floor((vw - cropW) / 2);
-                  const sy = Math.floor((vh - cropH) / 2);
+            try {
+              if (nativeVideo.readyState >= 2 && nativeVideo.videoWidth > 0) {
+                const vw = nativeVideo.videoWidth;
+                const vh = nativeVideo.videoHeight;
+                const zoomDiv = (usingDigitalZoom && currentZoom > 1) ? currentZoom : 1;
+                const cropW = Math.max(160, Math.floor((vw * 0.85) / zoomDiv));
+                const cropH = Math.max(80, Math.floor((vh * 0.36) / zoomDiv));
+                const sx = Math.floor((vw - cropW) / 2);
+                const sy = Math.floor((vh - cropH) / 2);
 
-                  cropCanvas.width = cropW;
-                  cropCanvas.height = cropH;
-                  cropCtx.drawImage(nativeVideo, sx, sy, cropW, cropH, 0, 0, cropW, cropH);
+                cropCanvas.width = cropW;
+                cropCanvas.height = cropH;
+                cropCtx.drawImage(nativeVideo, sx, sy, cropW, cropH, 0, 0, cropW, cropH);
 
-                  const barcodes = await detector.detect(cropCanvas);
-                  for (const bc of barcodes) {
-                    if (handleScannedCode(bc.rawValue)) return;
-                  }
+                const barcodes = await detector.detect(cropCanvas);
+                for (const bc of barcodes) {
+                  if (handleScannedCode(bc.rawValue)) return;
                 }
-              } catch (e) {}
-              if (isScanning) scanLoopId = requestAnimationFrame(detectFrame);
-            };
-            scanLoopId = requestAnimationFrame(detectFrame);
-            return;
+              }
+            } catch (e) {}
+            if (isScanning) scanLoopId = requestAnimationFrame(detectFrame);
+          };
+          scanLoopId = requestAnimationFrame(detectFrame);
+          return;
+        } catch (err) {
+          if (nativeStream) {
+            nativeStream.getTracks().forEach(t => t.stop());
+            nativeStream = null;
           }
-        } catch (err) {}
+        }
       }
 
+      // Respaldo de emergencia (html5-qrcode) manteniendo la línea roja visible
       nativeVideo.style.display = 'none';
-      scanGuide.style.display = 'none';
       readerDiv.style.display = 'block';
+      scanGuide.style.display = 'flex';
 
       const linearFormats = [
         Html5QrcodeSupportedFormats.CODE_128,
@@ -2282,6 +2402,10 @@
         scanLoopId = null;
       }
       if (nativeStream) {
+        const track = nativeStream.getVideoTracks()[0];
+        if (torchEnabled && track) {
+          try { await track.applyConstraints({ advanced: [{ torch: false }] }); } catch (e) {}
+        }
         nativeStream.getTracks().forEach(t => t.stop());
         nativeStream = null;
         nativeVideo.srcObject = null;
@@ -2294,6 +2418,10 @@
         } catch (e) {}
         html5QrCode = null;
       }
+      torchEnabled = false;
+      usingDigitalZoom = false;
+      btnTorchToggle.classList.add('hidden');
+      updateTorchUI();
       scannerWrapper.style.display = 'none';
       btnScan.classList.remove('active');
     }
@@ -2974,12 +3102,19 @@
 
     btnScan.addEventListener('click', startScanner);
     btnCloseCam.addEventListener('click', stopScanner);
+    btnTorchToggle.addEventListener('click', toggleTorch);
     btnZoomToggle.addEventListener('click', async () => {
       const nextZoom = currentZoom >= 2.2 ? 1.0 : (currentZoom >= 1.6 ? 2.4 : 1.8);
       currentZoom = nextZoom;
       if (nativeStream) {
         const track = nativeStream.getVideoTracks()[0];
         await applyCameraZoom(track, nextZoom);
+      } else {
+        const readerVid = readerDiv.querySelector('video');
+        if (readerVid) {
+          readerVid.style.transform = nextZoom > 1 ? `scale(${nextZoom})` : '';
+        }
+        btnZoomToggle.textContent = `Zoom ${nextZoom.toFixed(1)}x`;
       }
     });
     document.addEventListener('visibilitychange', () => {

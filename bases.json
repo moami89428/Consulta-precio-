@@ -2,5 +2,7 @@
   "bases": [
     "Visual_base_liqui_playa.xlsx"
   ],
-  "parches": []
+  "parches": [
+    "20261229_Visual_TT.xlsx"
+  ]
 }
